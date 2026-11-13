@@ -1,0 +1,162 @@
+From: uazo <uazo@users.noreply.github.com>
+Date: Sat, 13 Nov 2021 09:17:06 +0000
+Subject: Disable privacy sandbox
+
+Remove UI from the settings and set the flags to inactive
+Permanently removes FLoC support, disabling the download of LSH clusters,
+the marking the history navigation and the javascript API and permission policies.
+Also disable FirstPartySets and StorageAccessAPI.
+
+Original License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
+
+Change-Id: I86d3bfd11881e48146811465ea8e5c699100cd63
+---
+ chrome/browser/chrome_content_browser_client.cc               | 2 +-
+ .../first_party_sets/first_party_sets_policy_service.cc       | 3 ++-
+ .../browser/privacy_sandbox/privacy_sandbox_service_impl.cc   | 2 +-
+ .../privacy_sandbox_attestations.cc                           | 2 --
+ components/privacy_sandbox/privacy_sandbox_features.cc        | 1 +
+ components/privacy_sandbox/privacy_sandbox_prefs.cc           | 4 ++--
+ content/public/browser/content_browser_client.cc              | 2 +-
+ .../content/common/features_cc/Disable-privacy-sandbox.inc    | 1 +
+ .../common/content_features_cc/Disable-privacy-sandbox.inc    | 1 +
+ .../public/cpp/features_cc/Disable-privacy-sandbox.inc        | 0
+ .../blink/common/features_cc/Disable-privacy-sandbox.inc      | 1 +
+ third_party/blink/common/features.cc                          | 1 +
+ 12 files changed, 12 insertions(+), 8 deletions(-)
+ create mode 100644 cromite_flags/content/common/features_cc/Disable-privacy-sandbox.inc
+ create mode 100644 cromite_flags/content/public/common/content_features_cc/Disable-privacy-sandbox.inc
+ create mode 100644 cromite_flags/services/network/public/cpp/features_cc/Disable-privacy-sandbox.inc
+ create mode 100644 cromite_flags/third_party/blink/common/features_cc/Disable-privacy-sandbox.inc
+
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -8850,7 +8850,7 @@ bool ChromeContentBrowserClient::ShouldDisableOriginAgentClusterDefault(
+ }
+ 
+ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
+-  return !is_minimal_mode_ &&
++  return ((false)) && !is_minimal_mode_ &&
+          !base::CommandLine::ForCurrentProcess()->HasSwitch(
+              switches::kDisableComponentUpdate);
+ }
+diff --git a/chrome/browser/first_party_sets/first_party_sets_policy_service.cc b/chrome/browser/first_party_sets/first_party_sets_policy_service.cc
+--- a/chrome/browser/first_party_sets/first_party_sets_policy_service.cc
++++ b/chrome/browser/first_party_sets/first_party_sets_policy_service.cc
+@@ -35,6 +35,7 @@ namespace {
+ using ServiceState = FirstPartySetsPolicyService::ServiceState;
+ 
+ ServiceState GetServiceState(Profile* profile, bool pref_enabled) {
++  if ((true)) return ServiceState::kPermanentlyDisabled;
+   if (profile->IsSystemProfile() || profile->IsGuestSession() ||
+       profile->IsOffTheRecord()) {
+     return ServiceState::kPermanentlyDisabled;
+@@ -78,7 +79,7 @@ void FirstPartySetsPolicyService::Init() {
+ 
+   service_state_ = GetServiceState(
+       profile, privacy_sandbox_settings_->AreRelatedWebsiteSetsEnabled());
+-
++  service_state_ = ServiceState::kPermanentlyDisabled;
+   if (service_state_ == ServiceState::kPermanentlyDisabled ||
+       service_state_ == ServiceState::kDisabled) {
+     OnReadyToNotifyDelegates();
+diff --git a/chrome/browser/privacy_sandbox/privacy_sandbox_service_impl.cc b/chrome/browser/privacy_sandbox/privacy_sandbox_service_impl.cc
+--- a/chrome/browser/privacy_sandbox/privacy_sandbox_service_impl.cc
++++ b/chrome/browser/privacy_sandbox/privacy_sandbox_service_impl.cc
+@@ -94,7 +94,7 @@ void PrivacySandboxServiceImpl::Shutdown() {
+ void PrivacySandboxServiceImpl::SetRelatedWebsiteSetsDataAccessEnabled(
+     bool enabled) {
+   pref_service_->SetBoolean(prefs::kPrivacySandboxRelatedWebsiteSetsEnabled,
+-                            enabled);
++                            false);
+ }
+ 
+ bool PrivacySandboxServiceImpl::IsRelatedWebsiteSetsDataAccessEnabled() const {
+diff --git a/components/privacy_sandbox/privacy_sandbox_attestations/privacy_sandbox_attestations.cc b/components/privacy_sandbox/privacy_sandbox_attestations/privacy_sandbox_attestations.cc
+--- a/components/privacy_sandbox/privacy_sandbox_attestations/privacy_sandbox_attestations.cc
++++ b/components/privacy_sandbox/privacy_sandbox_attestations/privacy_sandbox_attestations.cc
+@@ -433,8 +433,6 @@ void PrivacySandboxAttestations::OnAttestationsParsed(
+   if (attestations_map.has_value() &&
+       (!file_version_.IsValid() || file_version_.CompareTo(version) < 0)) {
+     // Parsing succeeded and the attestations file has newer version.
+-    file_version_ = std::move(version);
+-    attestations_map_ = std::move(attestations_map.value());
+   }
+ 
+   SetIsPreInstalled(is_pre_installed);
+diff --git a/components/privacy_sandbox/privacy_sandbox_features.cc b/components/privacy_sandbox/privacy_sandbox_features.cc
+--- a/components/privacy_sandbox/privacy_sandbox_features.cc
++++ b/components/privacy_sandbox/privacy_sandbox_features.cc
+@@ -24,4 +24,5 @@ BASE_FEATURE(kRelatedWebsiteSetsUi, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kPrivacySandboxAdPrivacyUxDeprecation,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+ 
++SET_CROMITE_FEATURE_DISABLED(kEnforcePrivacySandboxAttestations);
+ }  // namespace privacy_sandbox
+diff --git a/components/privacy_sandbox/privacy_sandbox_prefs.cc b/components/privacy_sandbox/privacy_sandbox_prefs.cc
+--- a/components/privacy_sandbox/privacy_sandbox_prefs.cc
++++ b/components/privacy_sandbox/privacy_sandbox_prefs.cc
+@@ -17,13 +17,13 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
+   registry->RegisterBooleanPref(prefs::kPrivacySandboxM1FledgeEnabled, false);
+   registry->RegisterBooleanPref(prefs::kPrivacySandboxM1AdMeasurementEnabled,
+                                 false);
+-  registry->RegisterBooleanPref(prefs::kPrivacySandboxM1Restricted, false);
++  registry->RegisterBooleanPref(prefs::kPrivacySandboxM1Restricted, true);
+ 
+   registry->RegisterBooleanPref(
+       prefs::kPrivacySandboxRelatedWebsiteSetsDataAccessAllowedInitialized,
+       false);
+   registry->RegisterBooleanPref(
+-      prefs::kPrivacySandboxRelatedWebsiteSetsEnabled, true,
++      prefs::kPrivacySandboxRelatedWebsiteSetsEnabled, false,  // must be disabled
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+ }
+ 
+diff --git a/content/public/browser/content_browser_client.cc b/content/public/browser/content_browser_client.cc
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -1733,7 +1733,7 @@ bool ContentBrowserClient::ShouldPreconnectNavigation(
+ }
+ 
+ bool ContentBrowserClient::IsFirstPartySetsEnabled() {
+-  return true;
++  return false;
+ }
+ 
+ bool ContentBrowserClient::WillProvidePublicFirstPartySets() {
+diff --git a/cromite_flags/content/common/features_cc/Disable-privacy-sandbox.inc b/cromite_flags/content/common/features_cc/Disable-privacy-sandbox.inc
+new file mode 100644
+--- /dev/null
++++ b/cromite_flags/content/common/features_cc/Disable-privacy-sandbox.inc
+@@ -0,0 +1 @@
++SET_CROMITE_FEATURE_DISABLED(kPrivacySandboxAdsAPIsM1Override);
+diff --git a/cromite_flags/content/public/common/content_features_cc/Disable-privacy-sandbox.inc b/cromite_flags/content/public/common/content_features_cc/Disable-privacy-sandbox.inc
+new file mode 100644
+--- /dev/null
++++ b/cromite_flags/content/public/common/content_features_cc/Disable-privacy-sandbox.inc
+@@ -0,0 +1 @@
++SET_CROMITE_FEATURE_DISABLED(kPrivacySandboxAdsAPIsOverride);
+diff --git a/cromite_flags/services/network/public/cpp/features_cc/Disable-privacy-sandbox.inc b/cromite_flags/services/network/public/cpp/features_cc/Disable-privacy-sandbox.inc
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/cromite_flags/third_party/blink/common/features_cc/Disable-privacy-sandbox.inc b/cromite_flags/third_party/blink/common/features_cc/Disable-privacy-sandbox.inc
+new file mode 100644
+--- /dev/null
++++ b/cromite_flags/third_party/blink/common/features_cc/Disable-privacy-sandbox.inc
+@@ -0,0 +1 @@
++SET_CROMITE_FEATURE_DISABLED(kFencedFrames);
+diff --git a/third_party/blink/common/features.cc b/third_party/blink/common/features.cc
+--- a/third_party/blink/common/features.cc
++++ b/third_party/blink/common/features.cc
+@@ -2485,6 +2485,7 @@ BASE_FEATURE(kXrDevice, base::FEATURE_DISABLED_BY_DEFAULT);
+ // constants for features in the section above.
+ 
+ bool IsAllowURNsInIframeEnabled() {
++  if ((true)) return false; // see https://chromium-review.googlesource.com/c/chromium/src/+/3690741
+   return base::FeatureList::IsEnabled(blink::features::kAllowURNsInIframes);
+ }
+ 
+-- 
+
