@@ -15,32 +15,32 @@ Change-Id: Ibc8a7b748877a8480a5c2e7228a99a9e8990c5b8
  ...eddedFastVariationsSeedSafeModeAction.java |  2 --
  ...SafeModeVariationsSeedContentProvider.java |  5 ----
  .../services/VariationsSeedServer.java        |  2 --
- .../metrics/chrome_browser_sampling_trials.cc |  4 ++++
+ .../metrics/chrome_browser_sampling_trials.cc |  4 +++
  .../net/system_network_context_manager.cc     |  1 -
  .../origin_trials/origin_trials_factory.cc    |  1 +
  components/ukm/ukm_recorder_impl.cc           |  3 +++
  .../firstrun/VariationsSeedBridge.java        |  2 +-
- .../firstrun/VariationsSeedFetcher.java       | 24 ++-----------------
+ .../firstrun/VariationsSeedFetcher.java       | 25 ++-----------------
  components/variations/net/BUILD.gn            |  2 --
  .../variations/net/variations_http_headers.cc |  2 ++
  .../service/variations_field_trial_creator.cc |  6 ++---
- .../variations/service/variations_service.cc  | 19 ++-------------
+ .../variations/service/variations_service.cc  | 19 ++------------
  .../browser/loader/url_loader_throttles.cc    |  7 ------
  .../origin_trials/origin_trials_utils.cc      |  2 +-
  .../renderer_host/navigation_request.cc       |  1 +
- .../variations_render_thread_observer.cc      |  8 -------
+ .../variations_render_thread_observer.cc      |  8 ------
  .../Disable-fetching-of-all-field-trials.inc  |  0
  .../Disable-fetching-of-all-field-trials.inc  |  1 +
  .../renderer/core/loader/document_loader.cc   |  7 ------
  .../platform/loader/fetch/resource_request.h  |  1 -
- 24 files changed, 24 insertions(+), 81 deletions(-)
+ 24 files changed, 24 insertions(+), 82 deletions(-)
  create mode 100644 cromite_flags/net/base/features_cc/Disable-fetching-of-all-field-trials.inc
  create mode 100644 cromite_flags/services/network/public/cpp/features_cc/Disable-fetching-of-all-field-trials.inc
 
 diff --git a/android_webview/browser/aw_browser_context.cc b/android_webview/browser/aw_browser_context.cc
 --- a/android_webview/browser/aw_browser_context.cc
 +++ b/android_webview/browser/aw_browser_context.cc
-@@ -540,6 +540,7 @@ AwBrowserContext::RetrieveInProgressDownloadManager() {
+@@ -544,6 +544,7 @@ AwBrowserContext::RetrieveInProgressDownloadManager() {
  
  content::OriginTrialsControllerDelegate*
  AwBrowserContext::GetOriginTrialsControllerDelegate() {
@@ -63,7 +63,7 @@ diff --git a/android_webview/common/aw_content_client.cc b/android_webview/commo
 diff --git a/android_webview/nonembedded/BUILD.gn b/android_webview/nonembedded/BUILD.gn
 --- a/android_webview/nonembedded/BUILD.gn
 +++ b/android_webview/nonembedded/BUILD.gn
-@@ -98,7 +98,6 @@ android_library("services_java") {
+@@ -97,7 +97,6 @@ android_library("services_java") {
      "java/src/org/chromium/android_webview/services/AwMinidumpUploadJobService.java",
      "java/src/org/chromium/android_webview/services/AwMinidumpUploaderDelegate.java",
      "java/src/org/chromium/android_webview/services/AwNetLogService.java",
@@ -71,7 +71,7 @@ diff --git a/android_webview/nonembedded/BUILD.gn b/android_webview/nonembedded/
      "java/src/org/chromium/android_webview/services/CrashLoggingUtils.java",
      "java/src/org/chromium/android_webview/services/CrashReceiverService.java",
      "java/src/org/chromium/android_webview/services/DeveloperModeContentProvider.java",
-@@ -113,7 +112,6 @@ android_library("services_java") {
+@@ -112,7 +111,6 @@ android_library("services_java") {
      "java/src/org/chromium/android_webview/services/SafeModeService.java",
      "java/src/org/chromium/android_webview/services/SafeModeVariationsSeedContentProvider.java",
      "java/src/org/chromium/android_webview/services/StartupFeatureMetadataHolder.java",
@@ -126,7 +126,7 @@ diff --git a/android_webview/nonembedded/java/src/org/chromium/android_webview/s
 diff --git a/chrome/browser/metrics/chrome_browser_sampling_trials.cc b/chrome/browser/metrics/chrome_browser_sampling_trials.cc
 --- a/chrome/browser/metrics/chrome_browser_sampling_trials.cc
 +++ b/chrome/browser/metrics/chrome_browser_sampling_trials.cc
-@@ -69,6 +69,8 @@ void CreateFallbackSamplingTrial(
+@@ -74,6 +74,8 @@ void CreateFallbackSamplingTrial(
      const int reporting_full_rate_per_mille,
      const bool starts_active,
      base::FeatureList* feature_list) {
@@ -135,7 +135,7 @@ diff --git a/chrome/browser/metrics/chrome_browser_sampling_trials.cc b/chrome/b
    scoped_refptr<base::FieldTrial> trial(
        base::FieldTrialList::FactoryGetFieldTrial(
            trial_name, /*total_probability=*/1000, "Default", entropy_provider));
-@@ -121,6 +123,8 @@ void CreateFallbackUkmSamplingTrial(
+@@ -126,6 +128,8 @@ void CreateFallbackUkmSamplingTrial(
      const base::FieldTrial::EntropyProvider& entropy_provider,
      bool is_stable_channel,
      base::FeatureList* feature_list) {
@@ -147,7 +147,7 @@ diff --git a/chrome/browser/metrics/chrome_browser_sampling_trials.cc b/chrome/b
 diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/browser/net/system_network_context_manager.cc
 --- a/chrome/browser/net/system_network_context_manager.cc
 +++ b/chrome/browser/net/system_network_context_manager.cc
-@@ -983,7 +983,6 @@ void SystemNetworkContextManager::AddSSLConfigToNetworkContextParams(
+@@ -982,7 +982,6 @@ void SystemNetworkContextManager::AddSSLConfigToNetworkContextParams(
  
  void SystemNetworkContextManager::ConfigureDefaultNetworkContextParams(
      network::mojom::NetworkContextParams* network_context_params) {
@@ -182,7 +182,7 @@ diff --git a/components/ukm/ukm_recorder_impl.cc b/components/ukm/ukm_recorder_i
 diff --git a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java
 --- a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java
 +++ b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java
-@@ -61,7 +61,7 @@ public class VariationsSeedBridge {
+@@ -65,7 +65,7 @@ public class VariationsSeedBridge {
      }
  
      @CalledByNative
@@ -194,7 +194,7 @@ diff --git a/components/variations/android/java/src/org/chromium/components/vari
 diff --git a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java
 --- a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java
 +++ b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java
-@@ -514,29 +514,9 @@ public class VariationsSeedFetcher {
+@@ -519,30 +519,9 @@ public class VariationsSeedFetcher {
       */
      public void fetchSeed(String restrictMode, String milestone, String channel) {
          assert !ThreadUtils.runningOnUiThread();
@@ -219,13 +219,14 @@ diff --git a/components/variations/android/java/src/org/chromium/components/vari
 -                        info.seedData,
 -                        info.signature,
 -                        info.country,
+-                        info.geoLevel1,
 -                        info.date,
 -                        info.isGzipCompressed);
 -            }
              // VARIATIONS_INITIALIZED_PREF should still be set to true when exceptions occur
              ContextUtils.getAppSharedPreferences()
                      .edit()
-@@ -604,7 +584,7 @@ public class VariationsSeedFetcher {
+@@ -610,7 +589,7 @@ public class VariationsSeedFetcher {
       * @return the object holds the request result and seed data with its related header fields.
       */
      @SuppressWarnings("Finally")
@@ -298,7 +299,7 @@ diff --git a/components/variations/service/variations_field_trial_creator.cc b/c
 diff --git a/components/variations/service/variations_service.cc b/components/variations/service/variations_service.cc
 --- a/components/variations/service/variations_service.cc
 +++ b/components/variations/service/variations_service.cc
-@@ -276,22 +276,7 @@ bool GetInstanceManipulations(const net::HttpResponseHeaders* headers,
+@@ -282,22 +282,7 @@ bool GetInstanceManipulations(const net::HttpResponseHeaders* headers,
  // Variations seed fetching is only enabled in official Chrome builds, if a URL
  // is specified on the command line, and for testing.
  bool IsFetchingEnabled() {
@@ -322,7 +323,7 @@ diff --git a/components/variations/service/variations_service.cc b/components/va
  }
  
  // Returns the already downloaded first run seed, and clear the seed from the
-@@ -730,7 +715,7 @@ void VariationsService::DoActualFetch() {
+@@ -736,7 +721,7 @@ void VariationsService::DoActualFetch() {
    // debugger or if the machine was suspended) and the previous request hasn't
    // completed yet. In this case, don't start a new request and just let the
    // previous one finish.
@@ -370,7 +371,7 @@ diff --git a/content/browser/origin_trials/origin_trials_utils.cc b/content/brow
 diff --git a/content/browser/renderer_host/navigation_request.cc b/content/browser/renderer_host/navigation_request.cc
 --- a/content/browser/renderer_host/navigation_request.cc
 +++ b/content/browser/renderer_host/navigation_request.cc
-@@ -878,6 +878,7 @@ void PersistOriginTrialsFromHeaders(
+@@ -881,6 +881,7 @@ void PersistOriginTrialsFromHeaders(
      const network::mojom::URLResponseHead* response,
      BrowserContext* browser_context,
      ukm::SourceId source_id) {
@@ -408,7 +409,7 @@ new file mode 100644
 diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_party/blink/renderer/core/loader/document_loader.cc
 --- a/third_party/blink/renderer/core/loader/document_loader.cc
 +++ b/third_party/blink/renderer/core/loader/document_loader.cc
-@@ -221,13 +221,6 @@ std::vector<int> CopyInitiatorOriginTrials(
+@@ -222,13 +222,6 @@ std::vector<int> CopyInitiatorOriginTrials(
      const Vector<mojom::blink::OriginTrialFeature>&
          initiator_origin_trial_features) {
    std::vector<int> result;
@@ -425,7 +426,7 @@ diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_p
 diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_request.h b/third_party/blink/renderer/platform/loader/fetch/resource_request.h
 --- a/third_party/blink/renderer/platform/loader/fetch/resource_request.h
 +++ b/third_party/blink/renderer/platform/loader/fetch/resource_request.h
-@@ -543,7 +543,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
+@@ -552,7 +552,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
    }
    void SetTrustTokenParams(
        std::optional<network::mojom::blink::TrustTokenParams> params) {

@@ -50,10 +50,10 @@ Change-Id: I09c0504269c659e0f125dfa982148b705cd6528b
  .../content/browser/ruleset_service.h         |   8 +-
  .../unindexed_ruleset_stream_generator.cc     |   3 +
  .../core/browser/ruleset_version.h            |   4 +
- .../browser/subresource_filter_features.cc    | 115 +------
+ .../browser/subresource_filter_features.cc    | 112 +------
  .../core/browser/verified_ruleset_dealer.cc   |   4 +
  .../core/common/indexed_ruleset.cc            |   5 +-
- 39 files changed, 1268 insertions(+), 126 deletions(-)
+ 39 files changed, 1268 insertions(+), 123 deletions(-)
  create mode 100644 chrome/android/java/res/layout/adblock_editor.xml
  create mode 100644 chrome/android/java/res/xml/adblock_preferences.xml
  create mode 100644 chrome/android/java/src/org/chromium/chrome/browser/settings/AdBlockEditor.java
@@ -79,7 +79,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
 diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
 --- a/chrome/android/chrome_java_resources.gni
 +++ b/chrome/android/chrome_java_resources.gni
-@@ -414,6 +414,7 @@ chrome_java_resources = [
+@@ -416,6 +416,7 @@ chrome_java_resources = [
    "java/res/layout/account_chooser_dialog_title.xml",
    "java/res/layout/account_management_account_row.xml",
    "java/res/layout/auto_pip_permission_dialog.xml",
@@ -87,7 +87,7 @@ diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_ja
    "java/res/layout/auto_sign_in_first_run_dialog.xml",
    "java/res/layout/autofill_ai_loading_dialog.xml",
    "java/res/layout/autofill_anchored_dialog_view.xml",
-@@ -643,6 +644,7 @@ chrome_java_resources = [
+@@ -646,6 +647,7 @@ chrome_java_resources = [
    "java/res/xml/ad_services_config.xml",
    "java/res/xml/appearance_preferences.xml",
    "java/res/xml/bookmark_bar_preferences.xml",
@@ -98,7 +98,7 @@ diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_ja
 diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
 --- a/chrome/android/chrome_java_sources.gni
 +++ b/chrome/android/chrome_java_sources.gni
-@@ -1030,6 +1030,8 @@ chrome_java_sources = [
+@@ -1012,6 +1012,8 @@ chrome_java_sources = [
    "java/src/org/chromium/chrome/browser/permissions/PermissionBlockedDialog.java",
    "java/src/org/chromium/chrome/browser/permissions/PermissionUpdateRequester.java",
    "java/src/org/chromium/chrome/browser/photo_picker/DecoderServiceImpl.java",
@@ -254,7 +254,7 @@ new file mode 100644
 diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
 --- a/chrome/android/java/res/xml/main_preferences.xml
 +++ b/chrome/android/java/res/xml/main_preferences.xml
-@@ -98,6 +98,11 @@ found in the LICENSE file.
+@@ -75,6 +75,11 @@ found in the LICENSE file.
          android:key="homepage"
          android:order="20"
          android:title="@string/options_homepage_title"/>
@@ -428,7 +428,7 @@ new file mode 100644
 diff --git a/chrome/app/generated_resources.grd b/chrome/app/generated_resources.grd
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
-@@ -17903,6 +17903,16 @@ Please help our engineers fix this problem. Tell us what happened right before y
+@@ -17984,6 +17984,16 @@ Please help our engineers fix this problem. Tell us what happened right before y
        Never show this again.
      </message>
  
@@ -457,7 +457,7 @@ diff --git a/chrome/browser/after_startup_task_utils.cc b/chrome/browser/after_s
  using content::BrowserThread;
  
  namespace {
-@@ -142,6 +144,8 @@ void SetBrowserStartupIsComplete(StartupIsCompleteReason reason) {
+@@ -143,6 +145,8 @@ void SetBrowserStartupIsComplete(StartupIsCompleteReason reason) {
    }
    GetAfterStartupTasks().clear();
    GetAfterStartupTasks().shrink_to_fit();
@@ -477,7 +477,7 @@ diff --git a/chrome/browser/browser_process.h b/chrome/browser/browser_process.h
  
  class BackgroundModeManager;
  class BrowserProcessPlatformPart;
-@@ -100,6 +101,10 @@ namespace speech {
+@@ -102,6 +103,10 @@ namespace speech {
  class SpeechRecognitionSmallExpertModelInstaller;
  }
  
@@ -488,8 +488,8 @@ diff --git a/chrome/browser/browser_process.h b/chrome/browser/browser_process.h
  namespace gcm {
  class GCMDriver;
  }
-@@ -292,6 +297,7 @@ class BrowserProcess {
-   virtual activity_reporter::ActivityReporter* activity_reporter() = 0;
+@@ -297,6 +302,7 @@ class BrowserProcess {
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
  
    virtual component_updater::ComponentUpdateService* component_updater() = 0;
 +  virtual adblock_updater::AdBlockUpdaterService* adblock_updater() = 0;
@@ -499,7 +499,7 @@ diff --git a/chrome/browser/browser_process.h b/chrome/browser/browser_process.h
 diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_process_impl.cc
 --- a/chrome/browser/browser_process_impl.cc
 +++ b/chrome/browser/browser_process_impl.cc
-@@ -1496,6 +1496,34 @@ BrowserProcessImpl::component_updater() {
+@@ -1530,6 +1530,34 @@ BrowserProcessImpl::component_updater() {
    return component_updater_.get();
  }
  
@@ -537,15 +537,15 @@ diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_pro
 diff --git a/chrome/browser/browser_process_impl.h b/chrome/browser/browser_process_impl.h
 --- a/chrome/browser/browser_process_impl.h
 +++ b/chrome/browser/browser_process_impl.h
-@@ -221,6 +221,7 @@ class BrowserProcessImpl : public BrowserProcess,
- 
+@@ -224,6 +224,7 @@ class BrowserProcessImpl : public BrowserProcess,
    activity_reporter::ActivityReporter* activity_reporter() override;
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
    component_updater::ComponentUpdateService* component_updater() override;
 +  adblock_updater::AdBlockUpdaterService* adblock_updater() override;
  #if BUILDFLAG(IS_CHROMEOS)
    MediaFileSystemRegistry* media_file_system_registry() override;
  #endif
-@@ -453,6 +454,7 @@ class BrowserProcessImpl : public BrowserProcess,
+@@ -458,6 +459,7 @@ class BrowserProcessImpl : public BrowserProcess,
    // to concerns over integrity of data shared between profiles,
    // but some users of component updater only install per-user.
    std::unique_ptr<component_updater::ComponentUpdateService> component_updater_;
@@ -670,7 +670,7 @@ new file mode 100755
 diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/browser/net/system_network_context_manager.cc
 --- a/chrome/browser/net/system_network_context_manager.cc
 +++ b/chrome/browser/net/system_network_context_manager.cc
-@@ -736,6 +736,10 @@ void SystemNetworkContextManager::RegisterPrefs(PrefRegistrySimple* registry) {
+@@ -735,6 +735,10 @@ void SystemNetworkContextManager::RegisterPrefs(PrefRegistrySimple* registry) {
    DefaultDnsOverHttpsConfigSource::RegisterPrefs(registry);
    NetworkProcessLaunchWatcher::RegisterPrefs(registry);
  
@@ -720,7 +720,7 @@ diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chro
 diff --git a/chrome/browser/ui/android/tab_model/android_live_tab_context.cc b/chrome/browser/ui/android/tab_model/android_live_tab_context.cc
 --- a/chrome/browser/ui/android/tab_model/android_live_tab_context.cc
 +++ b/chrome/browser/ui/android/tab_model/android_live_tab_context.cc
-@@ -226,11 +226,7 @@ sessions::LiveTab* AndroidLiveTabContext::AddRestoredTab(
+@@ -232,11 +232,7 @@ sessions::LiveTab* AndroidLiveTabContext::AddRestoredTab(
    // count when the disposition is not `UNKNOWN`. We want to restore the tab to
    // its original index, so we use `tab.tabstrip_index` instead. The tab model
    // will handle the case where the index is out of bounds.
@@ -736,7 +736,7 @@ diff --git a/chrome/browser/ui/android/tab_model/android_live_tab_context.cc b/c
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -2243,6 +2243,11 @@ static_assert(std::string_view(kAudioCaptureAllowed) ==
+@@ -2221,6 +2221,11 @@ static_assert(std::string_view(kAudioCaptureAllowed) ==
  inline constexpr char kAudioCaptureAllowedUrls[] =
      "hardware.audio_capture_allowed_urls";
  
@@ -1815,7 +1815,7 @@ diff --git a/components/subresource_filter/core/browser/ruleset_version.h b/comp
 diff --git a/components/subresource_filter/core/browser/subresource_filter_features.cc b/components/subresource_filter/core/browser/subresource_filter_features.cc
 --- a/components/subresource_filter/core/browser/subresource_filter_features.cc
 +++ b/components/subresource_filter/core/browser/subresource_filter_features.cc
-@@ -54,72 +54,8 @@ class CommaSeparatedStrings {
+@@ -54,69 +54,8 @@ class CommaSeparatedStrings {
    const std::vector<std::string_view> pieces_;
  };
  
@@ -1859,9 +1859,6 @@ diff --git a/components/subresource_filter/core/browser/subresource_filter_featu
 -          kActivationListPhishingInterstitial)) {
 -    return ActivationList::PHISHING_INTERSTITIAL;
 -  } else if (activation_lists.CaseInsensitiveContains(
--                 kActivationListSocialEngineeringAdsInterstitial)) {
--    return ActivationList::SOCIAL_ENG_ADS_INTERSTITIAL;
--  } else if (activation_lists.CaseInsensitiveContains(
 -                 kActivationListBetterAds)) {
 -    return ActivationList::BETTER_ADS;
 -  }
@@ -1889,7 +1886,7 @@ diff --git a/components/subresource_filter/core/browser/subresource_filter_featu
    // If ad tagging is enabled, turn on the dryrun automatically.
    bool ad_tagging_enabled = base::FeatureList::IsEnabled(kAdTagging);
    const struct {
-@@ -127,23 +63,16 @@ std::vector<Configuration> FillEnabledPresetConfigurations(
+@@ -124,23 +63,16 @@ std::vector<Configuration> FillEnabledPresetConfigurations(
      bool enabled_by_default;
      Configuration (*factory_method)();
    } kAvailablePresetConfigurations[] = {
@@ -1915,7 +1912,7 @@ diff --git a/components/subresource_filter/core/browser/subresource_filter_featu
        enabled_configurations.push_back(available_preset.factory_method());
      }
    }
-@@ -151,48 +80,12 @@ std::vector<Configuration> FillEnabledPresetConfigurations(
+@@ -148,48 +80,12 @@ std::vector<Configuration> FillEnabledPresetConfigurations(
    return enabled_configurations;
  }
  

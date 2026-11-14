@@ -18,7 +18,7 @@ Change-Id: I1f1ec46a06be09724c30e3898b6c58d92de47b40
  .../loader/child_url_loader_factory_bundle.cc |  8 ++++-
  .../platform/loader/fetch/resource_fetcher.cc |  2 +-
  .../platform/runtime_enabled_features.json5   |  4 +--
- 7 files changed, 61 insertions(+), 10 deletions(-)
+ 7 files changed, 60 insertions(+), 11 deletions(-)
  create mode 100644 cromite_flags/third_party/blink/common/features_cc/Keep-disabled-FetchLaterAPI.inc
 
 diff --git a/content/browser/loader/keep_alive_url_loader.cc b/content/browser/loader/keep_alive_url_loader.cc
@@ -99,7 +99,7 @@ new file mode 100644
 diff --git a/third_party/blink/renderer/core/fetch/fetch_manager.cc b/third_party/blink/renderer/core/fetch/fetch_manager.cc
 --- a/third_party/blink/renderer/core/fetch/fetch_manager.cc
 +++ b/third_party/blink/renderer/core/fetch/fetch_manager.cc
-@@ -278,6 +278,7 @@ class ResponseResolver final : public GarbageCollected<ResponseResolver> {
+@@ -279,6 +279,7 @@ class ResponseResolver final : public GarbageCollected<ResponseResolver> {
    // Rejects the promise with the supplied object.
    void Reject(v8::Local<v8::Value> error);
    void Reject(DOMException*);
@@ -107,7 +107,7 @@ diff --git a/third_party/blink/renderer/core/fetch/fetch_manager.cc b/third_part
  
    // Rejects the promise with the TypeError exception created at construction
    // time. Also optionally passes `devtools_request_id`, `issue_id`, and
-@@ -333,6 +334,12 @@ void ResponseResolver::Reject(DOMException* dom_exception) {
+@@ -334,6 +335,12 @@ void ResponseResolver::Reject(DOMException* dom_exception) {
    Clear();
  }
  
@@ -118,9 +118,9 @@ diff --git a/third_party/blink/renderer/core/fetch/fetch_manager.cc b/third_part
 +}
 +
  void ResponseResolver::RejectBecauseFailed(
-     std::optional<String> devtools_request_id,
+     const String& devtools_request_id,
      std::optional<base::UnguessableToken> issue_id,
-@@ -1347,10 +1354,20 @@ void FetchManager::Loader::Failed(
+@@ -1348,10 +1355,18 @@ void FetchManager::Loader::Failed(
    if (response_resolver_) {
      ScriptState::Scope scope(GetScriptState());
      if (dom_exception) {
@@ -131,13 +131,12 @@ diff --git a/third_party/blink/renderer/core/fetch/fetch_manager.cc b/third_part
 +        response_resolver_->Detach();
 +      }
      } else {
--      response_resolver_->RejectBecauseFailed(
+-      response_resolver_->RejectBecauseFailed(devtools_request_id, issue_id,
+-                                              issue_summary);
 +      if (!GetFetchRequestData()->Keepalive()) {
-+        response_resolver_->RejectBecauseFailed(
-           std::move(devtools_request_id), issue_id, std::move(issue_summary));
++        response_resolver_->RejectBecauseFailed(devtools_request_id, issue_id,
++                                                issue_summary);
 +      } else {
-+        devtools_request_id.reset();
-+        issue_summary.reset();
 +        response_resolver_->Detach();
 +      }
        LogIfKeepalive("Failed");
@@ -171,7 +170,7 @@ diff --git a/third_party/blink/renderer/platform/loader/child_url_loader_factory
 diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc b/third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc
 --- a/third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc
 +++ b/third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc
-@@ -3221,7 +3221,7 @@ void ResourceFetcher::PrepareForLeakDetection() {
+@@ -3212,7 +3212,7 @@ void ResourceFetcher::PrepareForLeakDetection() {
  void ResourceFetcher::StopFetchingInternal(StopFetchingTarget target) {
    // TODO(toyoshim): May want to suspend scheduler while canceling loaders so
    // that the cancellations below do not awake unnecessary scheduling.
@@ -183,7 +182,7 @@ diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_fetcher.c
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -3087,8 +3087,8 @@
+@@ -3122,8 +3122,8 @@
      {
        // The Blink runtime-enabled feature name for the API's IDL.
        // https://chromestatus.com/feature/4654499737632768
