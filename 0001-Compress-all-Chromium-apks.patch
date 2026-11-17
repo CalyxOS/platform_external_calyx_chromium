@@ -1,0 +1,177 @@
+From 9ecfe2d4c08c11be5ab6b75f376aa4b614d31433 Mon Sep 17 00:00:00 2001
+From: Michael Bestas <mkbestas@gmail.com>
+Date: Thu, 16 Jan 2025 04:00:07 +0200
+Subject: [PATCH] Compress all Chromium apks
+
+Matches stock Chrome setup.
+
+Before:
+292M	CalyxChromium.apk
+268M	CalyxWebView.apk
+
+After:
+124M	CalyxChromium.apk.gz
+134M	CalyxWebView.apk.gz
+
+Issue: calyxos#570
+Change-Id: If097c5687a5a64b69b0755b75ccd1f4f6e7212bb
+---
+ build/02-calyx_patches_list.txt               |  1 +
+ build/envsetup.sh                             |  2 +-
+ ...-stub-targets-for-ChromePublic-Syste.patch | 56 +++++++++++++++++++
+ os_pickup.bp                                  | 36 ++++++++++++
+ 4 files changed, 94 insertions(+), 1 deletion(-)
+ create mode 100644 build/patches/Add-system-image-stub-targets-for-ChromePublic-Syste.patch
+
+diff --git a/build/02-calyx_patches_list.txt b/build/02-calyx_patches_list.txt
+index bb6d1d1..5ee7fb8 100644
+--- a/build/02-calyx_patches_list.txt
++++ b/build/02-calyx_patches_list.txt
+@@ -8,4 +8,5 @@ Update-default-popular-sites.patch
+ Hardcode-some-enterprise-policies.patch
+ Disable-sending-URLs-to-Google-for-metrics.patch
+ IsMetricsReportingDisabledByPolicy-always-true.patch
++Add-system-image-stub-targets-for-ChromePublic-Syste.patch
+ LAST-Add-build-args.patch
+diff --git a/build/envsetup.sh b/build/envsetup.sh
+index 69fcbcb..cfaa324 100644
+--- a/build/envsetup.sh
++++ b/build/envsetup.sh
+@@ -126,7 +126,7 @@ build() {
+   (cd "$CHROMIUM_SRC_PATH" && gn gen "$OUT") || return $?
+   # retain one prior build log
+   [ ! -e "$OUT/build.log" ] || mv "$OUT/build.log" "$OUT/build.log.0"
+-  (cd "$CHROMIUM_SRC_PATH" && time autoninja -k 0 -C "$OUT" chrome_public_apk system_webview_apk system_webview_shell_apk > >(tee "$OUT/build.log")
++  (cd "$CHROMIUM_SRC_PATH" && time autoninja -k 0 -C "$OUT" chrome_public_apk chrome_public_apk_stub system_webview_apk system_webview_apk_stub system_webview_shell_apk > >(tee "$OUT/build.log")
+   ) || {
+     err=$?
+     echo >&2
+diff --git a/build/patches/Add-system-image-stub-targets-for-ChromePublic-Syste.patch b/build/patches/Add-system-image-stub-targets-for-ChromePublic-Syste.patch
+new file mode 100644
+index 0000000..6713082
+--- /dev/null
++++ b/build/patches/Add-system-image-stub-targets-for-ChromePublic-Syste.patch
+@@ -0,0 +1,56 @@
++From: Michael Bestas <mkbestas@gmail.com>
++Date: Wed, 4 Nov 2026 07:28:32 +0200
++Subject: Add system image stub targets for ChromePublic/SystemWebView
++
++PackageManager only recognizes a compressed system APK
++(<dir>/<apk>.apk.gz) when it is paired with a stub APK at
++<dir>-Stub/<dir>-Stub.apk. Add stub targets for the standalone
++ChromePublic and SystemWebView APKs so they can be shipped compressed
++via android_app_import's compress_apk.
++
++Change-Id: I226b9694bf9f58f5c6fa5c623c4da5442c595d49
++---
++ android_webview/BUILD.gn | 6 ++++++
++ chrome/android/BUILD.gn  | 5 +++++
++ 2 files changed, 11 insertions(+)
++
++diff --git a/android_webview/BUILD.gn b/android_webview/BUILD.gn
++--- a/android_webview/BUILD.gn
+++++ b/android_webview/BUILD.gn
++@@ -31,6 +31,7 @@ _is_default_toolchain = current_toolchain == default_toolchain
++ if (_is_default_toolchain) {
++   import("//android_webview/system_webview_apk_tmpl.gni")
++   import("//android_webview/system_webview_bundle.gni")
+++  import("//build/config/android/system_image.gni")
++   import("//chrome/android/chrome_public_apk_tmpl.gni")
++   import("//chrome/android/trichrome.gni")
++ }
++@@ -88,6 +89,11 @@ if (_is_default_toolchain) {
++     }
++   }
++ 
+++  system_image_stub_apk("system_webview_apk_stub") {
+++    package_info_from_target = ":$_main_system_webview_apk_target"
+++    stub_output = "$root_out_dir/apks/SystemWebView-Stub.apk"
+++  }
+++
++   if (android_64bit_target_cpu && !defined(android_app_secondary_abi)) {
++     group("system_webview_bundle") {
++       deps = [ ":system_webview_64_bundle" ]
++diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
++--- a/chrome/android/BUILD.gn
+++++ b/chrome/android/BUILD.gn
++@@ -2111,6 +2111,11 @@ if (_is_default_toolchain) {
++     lint_suppressions_file = "expectations/lint-suppressions.xml"
++   }
++ 
+++  system_image_stub_apk("chrome_public_apk_stub") {
+++    package_info_from_target = ":chrome_public_apk"
+++    stub_output = "$root_out_dir/apks/ChromePublic-Stub.apk"
+++  }
+++
++   chrome_public_bundle("chrome_public_bundle") {
++     bundle_name = "ChromePublic"
++   }
++-- 
++
+diff --git a/os_pickup.bp b/os_pickup.bp
+index 0d8ebd1..b16a5b8 100644
+--- a/os_pickup.bp
++++ b/os_pickup.bp
+@@ -4,6 +4,7 @@ android_app_import {
+     product_specific: true,
+     certificate: ":chromium.certificate",
+     compile_multilib: "both",
++    compress_apk: true,
+     optional_uses_libs: [
+         "com.android.extensions.xr",
+     ],
+@@ -22,12 +23,30 @@ android_app_import {
+     },
+ }
+ 
++android_app_import {
++    name: "CalyxChromium-Stub",
++
++    product_specific: true,
++    certificate: ":chromium.certificate",
++    compile_multilib: "both",
++
++    arch: {
++        arm64: {
++            apk: "arm64/Chrome-Stub.apk",
++        },
++        x86_64: {
++            apk: "x64/Chrome-Stub.apk",
++        },
++    },
++}
++
+ android_app_import {
+     name: "CalyxWebView",
+ 
+     product_specific: true,
+     certificate: ":chromium.certificate",
+     compile_multilib: "both",
++    compress_apk: true,
+     required: [
+         "libwebviewchromium_loader",
+         "libwebviewchromium_plat_support",
+@@ -49,3 +68,20 @@ android_app_import {
+         },
+     },
+ }
++
++android_app_import {
++    name: "CalyxWebView-Stub",
++
++    product_specific: true,
++    certificate: ":chromium.certificate",
++    compile_multilib: "both",
++
++    arch: {
++        arm64: {
++            apk: "arm64/SystemWebView-Stub.apk",
++        },
++        x86_64: {
++            apk: "x64/SystemWebView-Stub.apk",
++        },
++    },
++}
+-- 
+2.39.5
+
