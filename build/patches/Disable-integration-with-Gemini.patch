@@ -7,7 +7,7 @@ This patch fixes build errors.
 
 License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
 ---
- .../android/java/res/xml/main_preferences.xml |  5 --
+ .../android/java/res/xml/main_preferences.xml |  6 --
  .../chrome/browser/ChromeTabbedActivity.java  |  2 +-
  .../chrome/browser/SnackbarActivity.java      | 13 ----
  .../chrome/browser/ntp/NewTabPage.java        |  3 -
@@ -28,11 +28,11 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../api/experimental_actor/BUILD.gn           |  4 +-
  .../experimental_actor_api.cc                 | 11 +--
  .../api/experimental_ai_data/BUILD.gn         |  2 +-
- .../experimental_ai_data_api.cc               | 70 ++-----------------
+ .../experimental_ai_data_api.cc               | 68 ++-----------------
  .../api/glic_private/glic_private_api.cc      |  2 +-
  .../api/pdf_viewer_private/BUILD.gn           |  3 -
- .../pdf_viewer_private_api.cc                 | 50 +------------
- chrome/browser/glic/public/glic_enabling.cc   | 23 +++---
+ .../pdf_viewer_private_api.cc                 | 50 +-------------
+ chrome/browser/glic/public/glic_enabling.cc   | 23 +++----
  .../optimization_guide_keyed_service.cc       | 13 +---
  chrome/browser/pdf/BUILD.gn                   |  1 -
  chrome/browser/profiles/BUILD.gn              |  2 +-
@@ -53,17 +53,18 @@ License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
  .../autofill/core/common/autofill_prefs.cc    |  2 +-
  components/browser_sync/BUILD.gn              |  2 +-
  components/skills/internal/skills_fetcher.cc  |  2 +-
- 46 files changed, 87 insertions(+), 250 deletions(-)
+ 46 files changed, 87 insertions(+), 249 deletions(-)
 
 diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
 --- a/chrome/android/java/res/xml/main_preferences.xml
 +++ b/chrome/android/java/res/xml/main_preferences.xml
-@@ -107,11 +107,6 @@ found in the LICENSE file.
-         android:key="appearance"
-         android:order="23"
-         android:title="@string/appearance_settings" />
+@@ -89,12 +89,6 @@ found in the LICENSE file.
+         android:key="on_startup"
+         android:order="24"
+         android:title="@string/on_startup_title" />
 -    <org.chromium.components.browser_ui.settings.ChromeBasePreference
--        android:fragment="org.chromium.chrome.browser.glic.GlicSettings"
+-        android:fragment=
+-            "org.chromium.chrome.browser.glic.settings.GlicSettings"
 -        android:key="glic"
 -        android:order="25"
 -        android:title="@string/glic_setting_label"/>
@@ -73,7 +74,7 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
-@@ -1212,7 +1212,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -1206,7 +1206,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
              ActionConfirmationManager actionConfirmationManager =
                      new ActionConfirmationManager(profile, this, modalDialogManager);
  
@@ -123,7 +124,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.
  import org.chromium.chrome.browser.layouts.LayoutType;
  import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
  import org.chromium.chrome.browser.lifecycle.LifecycleObserver;
-@@ -1069,8 +1068,6 @@ public class NewTabPage
+@@ -1074,8 +1073,6 @@ public class NewTabPage
          mLastShownTimeNs = System.nanoTime();
          RecordUserAction.record("MobileNTPShown");
          SuggestionsMetrics.recordSurfaceVisible();
@@ -161,12 +162,12 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/search
  import org.chromium.chrome.browser.commerce.PriceNotificationSettingsFragment;
  import org.chromium.chrome.browser.contextualsearch.ContextualSearchSettingsFragment;
  import org.chromium.chrome.browser.download.settings.DownloadSettings;
--import org.chromium.chrome.browser.glic.GlicSettings;
+-import org.chromium.chrome.browser.glic.settings.GlicSettings;
 +
  import org.chromium.chrome.browser.homepage.settings.HomepageSettings;
  import org.chromium.chrome.browser.image_descriptions.ImageDescriptionsSettings;
  import org.chromium.chrome.browser.language.settings.LanguageSettings;
-@@ -89,7 +89,6 @@ public final class SearchIndexProviderRegistry {
+@@ -90,7 +90,6 @@ public final class SearchIndexProviderRegistry {
                      AdaptiveToolbarSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
                      AutofillOptionsFragment.SEARCH_INDEX_DATA_PROVIDER,
                      ContextualSearchSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
@@ -200,7 +201,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
-@@ -1587,15 +1587,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+@@ -1603,15 +1603,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
              }
          }
  
@@ -220,15 +221,15 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
-@@ -125,7 +125,6 @@ import org.chromium.chrome.browser.gesturenav.TabbedSheetDelegate;
+@@ -126,7 +126,6 @@ import org.chromium.chrome.browser.gesturenav.TabbedSheetDelegate;
  import org.chromium.chrome.browser.glic.GlicEnabling;
  import org.chromium.chrome.browser.glic.GlicHelper;
  import org.chromium.chrome.browser.glic.GlicKeyedService.GlicInvocationSource;
 -import org.chromium.chrome.browser.glic.GlicKeyedServiceHandler;
  import org.chromium.chrome.browser.glic.GlicMetrics;
- import org.chromium.chrome.browser.glic.GlicNavigationUtils;
  import org.chromium.chrome.browser.glic.GlicPrefNames;
-@@ -3367,13 +3366,7 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
+ import org.chromium.chrome.browser.glic.GlicUtils;
+@@ -3373,13 +3372,7 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
              return true;
          }
  
@@ -246,7 +247,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1092,7 +1092,7 @@ source_set("core") {
+@@ -1094,7 +1094,7 @@ source_set("core") {
      "//chrome/browser/accessibility",
      "//chrome/browser/actor",
      "//chrome/browser/actor:impl",
@@ -255,9 +256,9 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
      "//chrome/browser/app_mode",
      "//chrome/browser/autocomplete:aim_eligibility_service",
      "//chrome/browser/back_forward_cache",
-@@ -2264,8 +2264,8 @@ source_set("browser") {
-     "//chrome/browser/accessibility:impl",
-     "//chrome/browser/account_settings",
+@@ -2294,8 +2294,8 @@ source_set("browser") {
+     "//chrome/browser/actor",
+     "//chrome/browser/actor:impl",
      "//chrome/browser/affiliations",
 -    "//chrome/browser/ai",
 -    "//chrome/browser/ai:impl",
@@ -269,26 +270,27 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/actor/BUILD.gn b/chrome/browser/actor/BUILD.gn
 --- a/chrome/browser/actor/BUILD.gn
 +++ b/chrome/browser/actor/BUILD.gn
-@@ -589,10 +589,7 @@ source_set("browser_tests") {
-     "//chrome/browser:chrome_content_browser_client",
+@@ -629,10 +629,7 @@ source_set("browser_tests") {
      "//chrome/browser/affiliations",
      "//chrome/browser/autofill/actor",
+     "//chrome/browser/bookmarks",
 -    "//chrome/browser/glic",
      "//chrome/browser/glic/actor",
 -    "//chrome/browser/glic/actor:browser_tests",
 -    "//chrome/browser/glic/test_support",
+     "//chrome/browser/history",
      "//chrome/browser/lookalikes:test_support",
      "//chrome/browser/optimization_guide",
-     "//chrome/browser/optimization_guide:test_support",
 diff --git a/chrome/browser/android/tab_features.cc b/chrome/browser/android/tab_features.cc
 --- a/chrome/browser/android/tab_features.cc
 +++ b/chrome/browser/android/tab_features.cc
-@@ -47,12 +47,16 @@
+@@ -47,13 +47,17 @@
  #include "chrome/browser/finds/core/finds_tab_helper.h"
  #include "chrome/browser/finds/finds_service_factory.h"
  #include "chrome/browser/flags/android/chrome_feature_list.h"
 +#if BUILDFLAG(ENABLE_GLIC)
  #include "chrome/browser/glic/glic_marketing_page_tab_helper.h"
+ #include "chrome/browser/glic/host/glic_drag_and_drop_util.h"
 +#endif
  #include "chrome/browser/glic/public/features.h"
  #include "chrome/browser/glic/public/glic_enabling.h"
@@ -300,7 +302,7 @@ diff --git a/chrome/browser/android/tab_features.cc b/chrome/browser/android/tab
  #include "chrome/browser/glic/suggestions/contextual_cueing_helper.h"
  #include "chrome/browser/history/history_tab_helper.h"
  #include "chrome/browser/history/top_sites_factory.h"
-@@ -397,6 +401,7 @@ TabFeatures::TabFeatures(content::WebContents* web_contents, Profile* profile) {
+@@ -401,6 +405,7 @@ TabFeatures::TabFeatures(content::WebContents* web_contents, Profile* profile) {
                std::make_unique<
                    enterprise_net::EnterpriseProxyTabHelperDelegate>());
  
@@ -308,7 +310,7 @@ diff --git a/chrome/browser/android/tab_features.cc b/chrome/browser/android/tab
    glic_instance_helper_ =
        GetUserDataFactory().CreateInstance<glic::GlicInstanceHelper>(*tab, tab);
  
-@@ -423,13 +428,16 @@ TabFeatures::TabFeatures(content::WebContents* web_contents, Profile* profile) {
+@@ -429,13 +434,16 @@ TabFeatures::TabFeatures(content::WebContents* web_contents, Profile* profile) {
          GetUserDataFactory()
              .CreateInstance<glic::GlicSidePanelCoordinatorAndroid>(*tab, tab);
    }
@@ -328,7 +330,7 @@ diff --git a/chrome/browser/android/tab_features.cc b/chrome/browser/android/tab
 diff --git a/chrome/browser/android/tab_features.h b/chrome/browser/android/tab_features.h
 --- a/chrome/browser/android/tab_features.h
 +++ b/chrome/browser/android/tab_features.h
-@@ -81,12 +81,17 @@ namespace finds {
+@@ -83,13 +83,18 @@ namespace finds {
  class FindsTabHelper;
  }  // namespace finds
  
@@ -338,6 +340,7 @@ diff --git a/chrome/browser/android/tab_features.h b/chrome/browser/android/tab_
  class GlicInstanceHelper;
  class GlicMarketingPageTabHelper;
  class GlicSidePanelCoordinator;
+ class GlicWebDragObserver;
  }  // namespace glic
 +#endif
 +
@@ -347,7 +350,7 @@ diff --git a/chrome/browser/android/tab_features.h b/chrome/browser/android/tab_
  
  namespace history {
  class WebContentsTopSitesObserver;
-@@ -274,10 +279,12 @@ class TabFeatures {
+@@ -283,11 +288,13 @@ class TabFeatures {
  #endif
    std::unique_ptr<tabs::PageContextEligibilityHelper>
        page_context_eligibility_helper_;
@@ -356,6 +359,7 @@ diff --git a/chrome/browser/android/tab_features.h b/chrome/browser/android/tab_
    std::unique_ptr<glic::GlicMarketingPageTabHelper>
        glic_marketing_page_tab_helper_;
    std::unique_ptr<glic::GlicSidePanelCoordinator> glic_side_panel_coordinator_;
+   std::unique_ptr<glic::GlicWebDragObserver> glic_web_drag_observer_;
 +#endif
    std::unique_ptr<actor::ui::ActorUiTabControllerInterface>
        actor_ui_tab_controller_;
@@ -363,7 +367,7 @@ diff --git a/chrome/browser/android/tab_features.h b/chrome/browser/android/tab_
 diff --git a/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc b/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc
 --- a/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc
 +++ b/chrome/browser/chrome_browser_interface_binders_webui_parts_features.cc
-@@ -190,11 +190,11 @@ void PopulateChromeWebUIFrameBindersPartsFeatures(
+@@ -196,11 +196,11 @@ void PopulateChromeWebUIFrameBindersPartsFeatures(
                                           WatermarkUI>(map);
  #endif
  
@@ -383,7 +387,7 @@ diff --git a/chrome/browser/chrome_browser_interface_binders_webui_parts_feature
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -864,8 +864,6 @@ using web_app::ChromeContentBrowserClientIsolatedWebAppsPart;
+@@ -860,8 +860,6 @@ using web_app::ChromeContentBrowserClientIsolatedWebAppsPart;
  
  namespace {
  
@@ -392,7 +396,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #if BUILDFLAG(IS_MAC)
  constexpr char kSecurePaymentConfirmationKeychainAccessGroup[] =
      MAC_TEAM_IDENTIFIER_STRING "." MAC_BUNDLE_IDENTIFIER_STRING
-@@ -9559,6 +9557,7 @@ void ChromeContentBrowserClient::BindAIManager(
+@@ -9618,6 +9616,7 @@ void ChromeContentBrowserClient::BindAIManager(
      base::SupportsUserData* context_user_data,
      content::RenderFrameHost* rfh,
      mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
@@ -400,7 +404,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    if (!context_user_data->GetUserData(kAIManagerUserDataKey)) {
      context_user_data->SetUserData(
          kAIManagerUserDataKey,
-@@ -9568,6 +9567,7 @@ void ChromeContentBrowserClient::BindAIManager(
+@@ -9627,6 +9626,7 @@ void ChromeContentBrowserClient::BindAIManager(
    AIManager* ai_manager = static_cast<AIManager*>(
        context_user_data->GetUserData(kAIManagerUserDataKey));
    ai_manager->AddReceiver(std::move(receiver));
@@ -411,7 +415,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
 diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/component_updater/BUILD.gn
 --- a/chrome/browser/component_updater/BUILD.gn
 +++ b/chrome/browser/component_updater/BUILD.gn
-@@ -150,7 +150,7 @@ source_set("impl") {
+@@ -153,7 +153,7 @@ source_set("impl") {
      "//chrome/browser:global_features",
      "//chrome/browser/accessibility",
      "//chrome/browser/actor:impl",
@@ -420,7 +424,7 @@ diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/componen
      "//chrome/browser/history_embeddings",
      "//chrome/browser/media",
      "//chrome/browser/net",
-@@ -365,7 +365,7 @@ source_set("unit_tests") {
+@@ -374,7 +374,7 @@ source_set("unit_tests") {
      ":test_support",
      "//base",
      "//base/test:test_support",
@@ -440,7 +444,7 @@ diff --git a/chrome/browser/component_updater/ai_embeddings_component_installer.
  #include "chrome/common/chrome_paths.h"
  #include "chrome/common/pref_names.h"
  #include "components/component_updater/component_installer.h"
-@@ -106,6 +107,7 @@ class AIEmbeddingsComponentInstallerPolicy
+@@ -105,6 +106,7 @@ class AIEmbeddingsComponentInstallerPolicy
    void ComponentReady(const base::Version& version,
                        const base::FilePath& install_dir,
                        base::DictValue manifest) override {
@@ -448,7 +452,7 @@ diff --git a/chrome/browser/component_updater/ai_embeddings_component_installer.
      optimization_guide::proto::PassageEmbeddingsModelMetadata metadata;
      metadata.set_input_window_size(2048);
      metadata.set_output_size(768);
-@@ -128,6 +130,7 @@ class AIEmbeddingsComponentInstallerPolicy
+@@ -127,6 +129,7 @@ class AIEmbeddingsComponentInstallerPolicy
      AISemanticEmbedderServiceLauncher::Get()
          ->controller()
          ->MaybeUpdateModelInfo(&model_info);
@@ -459,7 +463,7 @@ diff --git a/chrome/browser/component_updater/ai_embeddings_component_installer.
 diff --git a/chrome/browser/extensions/api/BUILD.gn b/chrome/browser/extensions/api/BUILD.gn
 --- a/chrome/browser/extensions/api/BUILD.gn
 +++ b/chrome/browser/extensions/api/BUILD.gn
-@@ -202,7 +202,7 @@ function_registration("api_registration") {
+@@ -186,7 +186,7 @@ function_registration("api_registration") {
      "//components/policy/proto",
  
      # Different APIs include headers from these targets.
@@ -520,7 +524,7 @@ diff --git a/chrome/browser/extensions/api/experimental_ai_data/BUILD.gn b/chrom
 diff --git a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc b/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc
 --- a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc
 +++ b/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc
-@@ -214,26 +214,10 @@ ExperimentalAiDataApiFunction::ExperimentalAiDataApiFunction() = default;
+@@ -208,24 +208,10 @@ ExperimentalAiDataApiFunction::ExperimentalAiDataApiFunction() = default;
  ExperimentalAiDataApiFunction::~ExperimentalAiDataApiFunction() = default;
  
  bool ExperimentalAiDataApiFunction::PreRunValidation(std::string* error) {
@@ -538,20 +542,18 @@ diff --git a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_
 -    return false;
 -  }
 -
--  auto* ai_data_service =
--      AiDataKeyedServiceFactory::GetAiDataKeyedService(browser_context());
--  if (!ai_data_service) {
+-  // This API never collects data from an incognito profile.
+-  if (browser_context()->IsOffTheRecord()) {
 -    *error = kIncognitoNotSupportedError;
 -    return false;
 -  }
--  CHECK(ai_data_service, base::NotFatalUntil::M161);
 -
    return true;
  }
  
-@@ -328,23 +312,7 @@ ExtensionFunction::ResponseAction ExperimentalAiDataGetAiDataFunction::Run() {
+@@ -322,23 +308,7 @@ ExtensionFunction::ResponseAction ExperimentalAiDataGetAiDataFunction::Run() {
+     return RespondNow(Error(kInvalidTabError));
    }
-   CHECK(web_contents, base::NotFatalUntil::M161);
  
 -  auto* ai_data_service =
 -      AiDataKeyedServiceFactory::GetAiDataKeyedService(browser_context());
@@ -574,9 +576,9 @@ diff --git a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_
  }
  
  ExperimentalAiDataGetAiDataWithSpecifierFunction::
-@@ -365,37 +333,7 @@ ExperimentalAiDataGetAiDataWithSpecifierFunction::Run() {
+@@ -357,37 +327,7 @@ ExperimentalAiDataGetAiDataWithSpecifierFunction::Run() {
+     return RespondNow(Error(kInvalidTabError));
    }
-   CHECK(web_contents, base::NotFatalUntil::M161);
  
 -  auto* ai_data_service =
 -      AiDataKeyedServiceFactory::GetAiDataKeyedService(browser_context());
@@ -616,7 +618,7 @@ diff --git a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_
 diff --git a/chrome/browser/extensions/api/glic_private/glic_private_api.cc b/chrome/browser/extensions/api/glic_private/glic_private_api.cc
 --- a/chrome/browser/extensions/api/glic_private/glic_private_api.cc
 +++ b/chrome/browser/extensions/api/glic_private/glic_private_api.cc
-@@ -323,7 +323,7 @@ void GetPromptFromId(Profile& profile,
+@@ -337,7 +337,7 @@ void GetPromptFromId(Profile& profile,
            .SetContentType("application/json")
            .SetConsentLevel(signin::ConsentLevel::kSignin)
            .SetPostData(post_data)
@@ -715,7 +717,7 @@ diff --git a/chrome/browser/extensions/api/pdf_viewer_private/pdf_viewer_private
 diff --git a/chrome/browser/glic/public/glic_enabling.cc b/chrome/browser/glic/public/glic_enabling.cc
 --- a/chrome/browser/glic/public/glic_enabling.cc
 +++ b/chrome/browser/glic/public/glic_enabling.cc
-@@ -405,18 +405,15 @@ GlicEnabling::ProfileEnablement ComputeProfileEnablement(
+@@ -420,18 +420,15 @@ GlicEnabling::ProfileEnablement ComputeProfileEnablement(
        g_browser_process->GetFeatures()->glic_global_enabling();
  
    result.feature_flag_enabled = base::FeatureList::IsEnabled(features::kGlic);
@@ -743,7 +745,7 @@ diff --git a/chrome/browser/glic/public/glic_enabling.cc b/chrome/browser/glic/p
  
    bool global_criteria_met = global_enabling.IsEnabledByGlobalCriteria();
    if (!global_criteria_met) {
-@@ -901,6 +898,7 @@ bool GlicEnabling::IsLikelyDogfoodClient() {
+@@ -918,6 +915,7 @@ bool GlicEnabling::IsLikelyDogfoodClient() {
  
  // static
  bool GlicEnabling::IsProfileEligible(Profile* profile) {
@@ -751,7 +753,7 @@ diff --git a/chrome/browser/glic/public/glic_enabling.cc b/chrome/browser/glic/p
    if (g_bypass_enablement_checks_for_testing) {
      return true;
    }
-@@ -977,6 +975,7 @@ void GlicEnabling::RecordProfileIneligibilityMetricsAtStartup(
+@@ -996,6 +994,7 @@ void GlicEnabling::RecordProfileIneligibilityMetricsAtStartup(
  
  // static
  bool GlicEnabling::IsEnabledForProfile(Profile* profile) {
@@ -796,7 +798,7 @@ diff --git a/chrome/browser/pdf/BUILD.gn b/chrome/browser/pdf/BUILD.gn
 diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
 --- a/chrome/browser/profiles/BUILD.gn
 +++ b/chrome/browser/profiles/BUILD.gn
-@@ -733,7 +733,7 @@ source_set("profiles_extra_parts_impl") {
+@@ -756,7 +756,7 @@ source_set("profiles_extra_parts_impl") {
      "//chrome/browser/accessibility",
      "//chrome/browser/account_settings",
      "//chrome/browser/affiliations",
@@ -808,7 +810,7 @@ diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
 diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 --- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 +++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
-@@ -744,7 +744,7 @@ void ChromeBrowserMainExtraPartsProfiles::
+@@ -747,7 +747,7 @@ void ChromeBrowserMainExtraPartsProfiles::
    AffiliationServiceFactory::GetInstance();
    actor_login::ActorLoginPermissionCleaningServiceFactory::GetInstance();
    actor_login::ActorLoginPermissionServiceFactory::GetInstance();
@@ -841,7 +843,7 @@ diff --git a/chrome/browser/sync/BUILD.gn b/chrome/browser/sync/BUILD.gn
 diff --git a/chrome/browser/sync/test/integration/BUILD.gn b/chrome/browser/sync/test/integration/BUILD.gn
 --- a/chrome/browser/sync/test/integration/BUILD.gn
 +++ b/chrome/browser/sync/test/integration/BUILD.gn
-@@ -272,7 +272,7 @@ source_set("sync_integration_tests_impl") {
+@@ -274,7 +274,7 @@ source_set("sync_integration_tests_impl") {
        "//chrome/browser/send_tab_to_self",
        "//chrome/browser/send_tab_to_self:impl",
        "//chrome/browser/sharing",
@@ -853,7 +855,7 @@ diff --git a/chrome/browser/sync/test/integration/BUILD.gn b/chrome/browser/sync
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -1528,7 +1528,7 @@ if (!is_android) {
+@@ -1383,7 +1383,7 @@ if (!is_android) {
        "//chrome/app:generated_resources",
        "//chrome/browser:buildflags",
        "//chrome/browser:defaults",
@@ -895,7 +897,7 @@ diff --git a/chrome/browser/ui/pdf/chrome_pdf_document_helper_client.cc b/chrome
 diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
 --- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
 +++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-@@ -316,8 +316,8 @@ void RegisterChromeWebUIConfigs() {
+@@ -317,8 +317,8 @@ void RegisterChromeWebUIConfigs() {
    map.AddWebUIConfig(std::make_unique<PasswordManagerInternalsUIConfig>());
    map.AddWebUIConfig(std::make_unique<PolicyUIConfig>());
    map.AddWebUIConfig(std::make_unique<PredictorsUIConfig>());
@@ -952,7 +954,7 @@ diff --git a/chrome/common/BUILD.gn b/chrome/common/BUILD.gn
 diff --git a/chrome/common/chrome_features.cc b/chrome/common/chrome_features.cc
 --- a/chrome/common/chrome_features.cc
 +++ b/chrome/common/chrome_features.cc
-@@ -537,6 +537,7 @@ BASE_FEATURE(kGlic,
+@@ -533,6 +533,7 @@ BASE_FEATURE(kGlic,
               base::FEATURE_DISABLED_BY_DEFAULT
  #endif
  );
@@ -975,7 +977,7 @@ diff --git a/chrome/common/features.gni b/chrome/common/features.gni
 diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
 --- a/chrome/test/BUILD.gn
 +++ b/chrome/test/BUILD.gn
-@@ -894,7 +894,7 @@ if (is_android) {
+@@ -723,7 +723,7 @@ if (is_android) {
        "//chrome/browser/enterprise/signals:android_browsertests",
        "//chrome/browser/feed",
        "//chrome/browser/flags:flags_android",
@@ -984,7 +986,7 @@ diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
        "//chrome/browser/glic/android:test_support_java",
        "//chrome/browser/history",
        "//chrome/browser/keyboard_accessory/android",
-@@ -1350,7 +1350,7 @@ if (!is_android) {
+@@ -1229,7 +1229,7 @@ if (!is_android) {
        "//chrome/browser/accessibility/phrase_segmentation:browser_tests",
        "//chrome/browser/actor:browser_tests",
        "//chrome/browser/actor/ui:browser_tests",
@@ -993,7 +995,7 @@ diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
        "//chrome/browser/autocomplete:browser_tests",
        "//chrome/browser/autofill:browser_tests",
        "//chrome/browser/back_forward_cache:browser_tests",
-@@ -1396,7 +1396,7 @@ if (!is_android) {
+@@ -1275,7 +1275,7 @@ if (!is_android) {
        "//chrome/browser/file_system_access:browser_tests",
        "//chrome/browser/first_run:browser_tests",
        "//chrome/browser/geolocation:browser_tests",
@@ -1002,7 +1004,7 @@ diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
        "//chrome/browser/headless:browser_tests",
        "//chrome/browser/heavy_ad_intervention:browser_tests",
        "//chrome/browser/hid:browser_tests",
-@@ -2976,7 +2976,7 @@ test("unit_tests") {
+@@ -2797,7 +2797,7 @@ test("unit_tests") {
    # CfT bypasses On Device model installation throttling breaking most of the
    # tests below. See https://crbug.com/514435730.
    if (!is_chrome_for_testing) {
@@ -1011,7 +1013,7 @@ diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
    }
  
    # Duplicate these tests here because PathService has more providers in
-@@ -4384,7 +4384,7 @@ if (!is_android && !is_chromeos_device) {
+@@ -3920,7 +3920,7 @@ if (!is_android && !is_chromeos_device) {
        ":test_support",
        ":test_support_ui",
        "//chrome/browser/actor/ui:interactive_ui_tests",
@@ -1023,7 +1025,7 @@ diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
 diff --git a/chrome/utility/services.cc b/chrome/utility/services.cc
 --- a/chrome/utility/services.cc
 +++ b/chrome/utility/services.cc
-@@ -301,6 +301,7 @@ auto RunReadingModeMetricsService(
+@@ -308,6 +308,7 @@ auto RunReadingModeMetricsService(
        std::move(receiver));
  }
  
@@ -1031,7 +1033,7 @@ diff --git a/chrome/utility/services.cc b/chrome/utility/services.cc
  auto RunScreenAIServiceFactory(
      mojo::PendingReceiver<screen_ai::mojom::ScreenAIServiceFactory> receiver) {
    return std::make_unique<screen_ai::ScreenAIService>(std::move(receiver));
-@@ -512,7 +513,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
+@@ -520,7 +521,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
    services.Add(RunProfileImporter);
    services.Add(RunMirroringService);
    services.Add(RunReadingModeMetricsService);
