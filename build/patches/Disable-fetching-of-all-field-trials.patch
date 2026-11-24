@@ -1,0 +1,446 @@
+From: csagan5 <32685696+csagan5@users.noreply.github.com>
+Date: Sun, 8 Jul 2018 18:16:34 +0200
+Subject: Disable fetching of all field trials
+
+Disable seed-based field trials.
+Disable reporting of Omnibox suggestions header.
+
+License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
+
+Change-Id: Ibc8a7b748877a8480a5c2e7228a99a9e8990c5b8
+---
+ android_webview/browser/aw_browser_context.cc |  1 +
+ android_webview/common/aw_content_client.cc   |  2 ++
+ android_webview/nonembedded/BUILD.gn          |  2 --
+ ...eddedFastVariationsSeedSafeModeAction.java |  2 --
+ ...SafeModeVariationsSeedContentProvider.java |  5 ---
+ .../services/VariationsSeedServer.java        |  2 --
+ .../metrics/chrome_browser_sampling_trials.cc |  4 +++
+ .../net/system_network_context_manager.cc     |  1 -
+ .../origin_trials/origin_trials_factory.cc    |  1 +
+ components/ukm/ukm_recorder_impl.cc           |  3 ++
+ .../firstrun/VariationsSeedBridge.java        |  2 +-
+ .../firstrun/VariationsSeedFetcher.java       | 33 ++-----------------
+ components/variations/net/BUILD.gn            |  2 --
+ .../variations/net/variations_http_headers.cc |  2 ++
+ .../service/variations_field_trial_creator.cc |  6 ++--
+ .../variations/service/variations_service.cc  | 19 ++---------
+ .../browser/loader/url_loader_throttles.cc    |  7 ----
+ .../origin_trials/origin_trials_utils.cc      |  2 +-
+ .../renderer_host/navigation_request.cc       |  1 +
+ .../variations_render_thread_observer.cc      |  8 -----
+ .../Disable-fetching-of-all-field-trials.inc  |  0
+ .../Disable-fetching-of-all-field-trials.inc  |  1 +
+ .../renderer/core/loader/document_loader.cc   |  7 ----
+ .../platform/loader/fetch/resource_request.h  |  1 -
+ 24 files changed, 24 insertions(+), 90 deletions(-)
+ create mode 100644 cromite_flags/net/base/features_cc/Disable-fetching-of-all-field-trials.inc
+ create mode 100644 cromite_flags/services/network/public/cpp/features_cc/Disable-fetching-of-all-field-trials.inc
+
+diff --git a/android_webview/browser/aw_browser_context.cc b/android_webview/browser/aw_browser_context.cc
+--- a/android_webview/browser/aw_browser_context.cc
++++ b/android_webview/browser/aw_browser_context.cc
+@@ -544,6 +544,7 @@ AwBrowserContext::RetrieveInProgressDownloadManager() {
+ 
+ content::OriginTrialsControllerDelegate*
+ AwBrowserContext::GetOriginTrialsControllerDelegate() {
++  if ((true)) return nullptr;
+   return origin_trials_controller_delegate_.get();
+ }
+ 
+diff --git a/android_webview/common/aw_content_client.cc b/android_webview/common/aw_content_client.cc
+--- a/android_webview/common/aw_content_client.cc
++++ b/android_webview/common/aw_content_client.cc
+@@ -125,6 +125,8 @@ void AwContentClient::ExposeInterfacesToBrowser(
+ }
+ 
+ blink::OriginTrialPolicy* AwContentClient::GetOriginTrialPolicy() {
++  if ((true)) return nullptr;
++
+   // Prevent initialization race (see crbug.com/721144). There may be a
+   // race when the policy is needed for worker startup (which happens on a
+   // separate worker thread).
+diff --git a/android_webview/nonembedded/BUILD.gn b/android_webview/nonembedded/BUILD.gn
+--- a/android_webview/nonembedded/BUILD.gn
++++ b/android_webview/nonembedded/BUILD.gn
+@@ -97,7 +97,6 @@ android_library("services_java") {
+     "java/src/org/chromium/android_webview/services/AwMinidumpUploadJobService.java",
+     "java/src/org/chromium/android_webview/services/AwMinidumpUploaderDelegate.java",
+     "java/src/org/chromium/android_webview/services/AwNetLogService.java",
+-    "java/src/org/chromium/android_webview/services/AwVariationsSeedFetcher.java",
+     "java/src/org/chromium/android_webview/services/CrashLoggingUtils.java",
+     "java/src/org/chromium/android_webview/services/CrashReceiverService.java",
+     "java/src/org/chromium/android_webview/services/DeveloperModeContentProvider.java",
+@@ -112,7 +111,6 @@ android_library("services_java") {
+     "java/src/org/chromium/android_webview/services/SafeModeService.java",
+     "java/src/org/chromium/android_webview/services/SafeModeVariationsSeedContentProvider.java",
+     "java/src/org/chromium/android_webview/services/StartupFeatureMetadataHolder.java",
+-    "java/src/org/chromium/android_webview/services/VariationsSeedHolder.java",
+     "java/src/org/chromium/android_webview/services/VariationsSeedServer.java",
+   ]
+   deps = [
+diff --git a/android_webview/nonembedded/java/src/org/chromium/android_webview/services/NonEmbeddedFastVariationsSeedSafeModeAction.java b/android_webview/nonembedded/java/src/org/chromium/android_webview/services/NonEmbeddedFastVariationsSeedSafeModeAction.java
+--- a/android_webview/nonembedded/java/src/org/chromium/android_webview/services/NonEmbeddedFastVariationsSeedSafeModeAction.java
++++ b/android_webview/nonembedded/java/src/org/chromium/android_webview/services/NonEmbeddedFastVariationsSeedSafeModeAction.java
+@@ -25,13 +25,11 @@ public class NonEmbeddedFastVariationsSeedSafeModeAction extends NonEmbeddedSafe
+ 
+     @Override
+     public boolean onActivate() {
+-        AwVariationsSeedFetcher.scheduleIfNeeded(/* requireFastMode= */ true);
+         return true;
+     }
+ 
+     @Override
+     public boolean onDeactivate() {
+-        AwVariationsSeedFetcher.cancelSafeModeSeedFetchSchedulerJob();
+         return true;
+     }
+ }
+diff --git a/android_webview/nonembedded/java/src/org/chromium/android_webview/services/SafeModeVariationsSeedContentProvider.java b/android_webview/nonembedded/java/src/org/chromium/android_webview/services/SafeModeVariationsSeedContentProvider.java
+--- a/android_webview/nonembedded/java/src/org/chromium/android_webview/services/SafeModeVariationsSeedContentProvider.java
++++ b/android_webview/nonembedded/java/src/org/chromium/android_webview/services/SafeModeVariationsSeedContentProvider.java
+@@ -86,11 +86,6 @@ public class SafeModeVariationsSeedContentProvider extends ContentProvider {
+ 
+     private Boolean awaitSeedResults() {
+         CountDownLatch countDownLatch = new CountDownLatch(1);
+-        VariationsSeedHolder.getInstance()
+-                .hasSeedUpdateCompletedAsync(
+-                        () -> {
+-                            countDownLatch.countDown();
+-                        });
+         try {
+             return countDownLatch.await(TIMEOUT_IN_MILLIS, TimeUnit.MILLISECONDS);
+         } catch (InterruptedException e) {
+diff --git a/android_webview/nonembedded/java/src/org/chromium/android_webview/services/VariationsSeedServer.java b/android_webview/nonembedded/java/src/org/chromium/android_webview/services/VariationsSeedServer.java
+--- a/android_webview/nonembedded/java/src/org/chromium/android_webview/services/VariationsSeedServer.java
++++ b/android_webview/nonembedded/java/src/org/chromium/android_webview/services/VariationsSeedServer.java
+@@ -33,8 +33,6 @@ public class VariationsSeedServer extends Service {
+                         ParcelFileDescriptor newSeedFile,
+                         long oldSeedDate,
+                         IVariationsSeedServerCallback callback) {
+-                    maybeReportMetrics(callback);
+-                    VariationsSeedHolder.getInstance().writeSeedIfNewer(newSeedFile, oldSeedDate);
+                 }
+             };
+ 
+diff --git a/chrome/browser/metrics/chrome_browser_sampling_trials.cc b/chrome/browser/metrics/chrome_browser_sampling_trials.cc
+--- a/chrome/browser/metrics/chrome_browser_sampling_trials.cc
++++ b/chrome/browser/metrics/chrome_browser_sampling_trials.cc
+@@ -74,6 +74,8 @@ void CreateFallbackSamplingTrial(
+     const int reporting_full_rate_per_mille,
+     const bool starts_active,
+     base::FeatureList* feature_list) {
++  if ((true))
++    return;
+   scoped_refptr<base::FieldTrial> trial(
+       base::FieldTrialList::FactoryGetFieldTrial(
+           trial_name, /*total_probability=*/1000, "Default", entropy_provider));
+@@ -126,6 +128,8 @@ void CreateFallbackUkmSamplingTrial(
+     const base::FieldTrial::EntropyProvider& entropy_provider,
+     bool is_stable_channel,
+     base::FeatureList* feature_list) {
++  if ((true))
++    return;
+   static const char kSampledGroup_Stable[] = "Sampled_NoSeed_Stable";
+   static const char kSampledGroup_Other[] = "Sampled_NoSeed_Other";
+   const char* sampled_group = kSampledGroup_Other;
+diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/browser/net/system_network_context_manager.cc
+--- a/chrome/browser/net/system_network_context_manager.cc
++++ b/chrome/browser/net/system_network_context_manager.cc
+@@ -984,7 +984,6 @@ void SystemNetworkContextManager::AddSSLConfigToNetworkContextParams(
+ 
+ void SystemNetworkContextManager::ConfigureDefaultNetworkContextParams(
+     network::mojom::NetworkContextParams* network_context_params) {
+-  variations::UpdateCorsExemptHeaderForVariations(network_context_params);
+ 
+   if (auto* variations_ids_provider =
+           variations::VariationsIdsProvider::GetInstance()) {
+diff --git a/chrome/browser/origin_trials/origin_trials_factory.cc b/chrome/browser/origin_trials/origin_trials_factory.cc
+--- a/chrome/browser/origin_trials/origin_trials_factory.cc
++++ b/chrome/browser/origin_trials/origin_trials_factory.cc
+@@ -23,6 +23,7 @@ base::LazyInstance<OriginTrialsFactory>::DestructorAtExit
+ // static
+ content::OriginTrialsControllerDelegate*
+ OriginTrialsFactory::GetForBrowserContext(content::BrowserContext* context) {
++  if ((true)) return nullptr;
+   return static_cast<origin_trials::OriginTrials*>(
+       GetInstance()->GetServiceForBrowserContext(context, true));
+ }
+diff --git a/components/ukm/ukm_recorder_impl.cc b/components/ukm/ukm_recorder_impl.cc
+--- a/components/ukm/ukm_recorder_impl.cc
++++ b/components/ukm/ukm_recorder_impl.cc
+@@ -193,6 +193,9 @@ std::string WebDXFeaturesToStringForDebug(const std::set<int32_t>& features) {
+ 
+ UkmRecorderImpl::UkmRecorderImpl()
+     : sampling_seed_(static_cast<uint32_t>(base::RandUint64())) {
++  if ((true))
++    return;
++
+   max_kept_sources_ =
+       static_cast<size_t>(base::GetFieldTrialParamByFeatureAsInt(
+           kUkmFeature, "MaxKeptSources", max_kept_sources_));
+diff --git a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java
+--- a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java
++++ b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedBridge.java
+@@ -65,7 +65,7 @@ public class VariationsSeedBridge {
+     }
+ 
+     @CalledByNative
+-    private static void clearFirstRunPrefs() {
++    public static void clearFirstRunPrefs() {
+         ContextUtils.getAppSharedPreferences()
+                 .edit()
+                 .remove(VARIATIONS_FIRST_RUN_SEED_BASE64)
+diff --git a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java
+--- a/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java
++++ b/components/variations/android/java/src/org/chromium/components/variations/firstrun/VariationsSeedFetcher.java
+@@ -546,38 +546,9 @@ public class VariationsSeedFetcher {
+      */
+     public void fetchSeed(String restrictMode, String milestone, String channel) {
+         assert !ThreadUtils.runningOnUiThread();
+-        // Prevent multiple simultaneous fetches
+         synchronized (sLock) {
+-            if (!shouldFetchSeed()) {
+-                return;
+-            }
++            VariationsSeedBridge.clearFirstRunPrefs();
+ 
+-            // Use DeviceInfo.isDesktop() to determine the platform to fetch a seed for, since the
+-            // variations platform is a device-level OS property rather than a dynamic UI
+-            // affordance (crbug.com/567605929).
+-            @VariationsPlatform
+-            int platform =
+-                    DeviceInfo.isDesktop() // nocheck
+-                            ? VariationsPlatform.ANDROID_DESKTOP
+-                            : VariationsPlatform.ANDROID;
+-            SeedFetchParameters params =
+-                    SeedFetchParameters.Builder.newBuilder()
+-                            .setPlatform(platform)
+-                            .setRestrictMode(null)
+-                            .setMilestone(milestone)
+-                            .setChannel(channel)
+-                            .build();
+-            SeedFetchInfo fetchInfo = downloadContent(params, null);
+-            if (fetchInfo.seedInfo != null) {
+-                SeedInfo info = fetchInfo.seedInfo;
+-                VariationsSeedBridge.setVariationsFirstRunSeed(
+-                        info.seedData,
+-                        info.signature,
+-                        info.country,
+-                        info.geoLevel1,
+-                        info.date,
+-                        info.isGzipCompressed);
+-            }
+             // VARIATIONS_INITIALIZED_PREF should still be set to true when exceptions occur
+             ContextUtils.getAppSharedPreferences()
+                     .edit()
+@@ -645,7 +616,7 @@ public class VariationsSeedFetcher {
+      * @return the object holds the request result and seed data with its related header fields.
+      */
+     @SuppressWarnings("Finally")
+-    public SeedFetchInfo downloadContent(SeedFetchParameters params, @Nullable SeedInfo currInfo) {
++    private SeedFetchInfo downloadContent(SeedFetchParameters params, @Nullable SeedInfo currInfo) {
+         SeedFetchInfo fetchInfo = new SeedFetchInfo();
+         HttpURLConnection connection = null;
+         try {
+diff --git a/components/variations/net/BUILD.gn b/components/variations/net/BUILD.gn
+--- a/components/variations/net/BUILD.gn
++++ b/components/variations/net/BUILD.gn
+@@ -36,8 +36,6 @@ static_library("net") {
+ 
+   if (use_blink) {
+     sources += [
+-      "variations_url_loader_throttle.cc",
+-      "variations_url_loader_throttle.h",
+     ]
+     deps += [
+       "//components/variations:variations_mojom",
+diff --git a/components/variations/net/variations_http_headers.cc b/components/variations/net/variations_http_headers.cc
+--- a/components/variations/net/variations_http_headers.cc
++++ b/components/variations/net/variations_http_headers.cc
+@@ -124,6 +124,8 @@ URLValidationResult GetUrlValidationResult(const GURL& url) {
+ // rather than `headers`, to be exempted from CORS checks, and to avoid exposing
+ // the header to service workers.
+ bool ShouldAppendVariationsHeader(const GURL& url, InIncognito incognito) {
++  if((true)) return false;
++
+   // Note the criteria for attaching client experiment headers:
+   // 1. We only transmit to Google owned domains which can evaluate
+   // experiments.
+diff --git a/components/variations/service/variations_field_trial_creator.cc b/components/variations/service/variations_field_trial_creator.cc
+--- a/components/variations/service/variations_field_trial_creator.cc
++++ b/components/variations/service/variations_field_trial_creator.cc
+@@ -131,6 +131,7 @@ Study::CpuArchitecture GetCurrentCpuArchitecture() {
+ }
+ 
+ #if BUILDFLAG(FIELDTRIAL_TESTING_ENABLED)
++#error FIELDTRIAL_TESTING_ENABLED should be disabled.
+ // Determines whether the field trial testing config defined in
+ // testing/variations/fieldtrial_testing_config.json should be applied. If the
+ // "disable_fieldtrial_testing_config" GN flag is set to true, then the testing
+@@ -375,9 +376,6 @@ bool VariationsFieldTrialCreator::SetUpFieldTrials(
+     http_header_provider->SetLowEntropySourceValue(low_entropy_source_value);
+   }
+ 
+-  platform_field_trials->SetUpClientSideFieldTrials(
+-      create_trials_result.applied_seed, entropy_providers, feature_list.get());
+-
+   platform_field_trials->RegisterFeatureOverrides(feature_list.get());
+ 
+   // Enable the no-op mutable features, for testing.
+@@ -712,6 +710,7 @@ CreateTrialsResult VariationsFieldTrialCreator::CreateTrialsFromSeed(
+     base::FeatureList* feature_list,
+     SafeSeedManager* safe_seed_manager,
+     std::unique_ptr<ClientFilterableState> client_state) {
++  if ((true)) return CreateTrialsResult{.applied_seed = false};
+   TRACE_EVENT0("startup", "VariationsFieldTrialCreator::CreateTrialsFromSeed");
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+   CHECK(!create_trials_from_seed_called_);
+@@ -822,6 +821,7 @@ CreateTrialsResult VariationsFieldTrialCreator::CreateTrialsFromSeed(
+ 
+ void VariationsFieldTrialCreator::LoadSeedFromJsonFile(
+     const base::FilePath& json_seed_path) {
++  if ((true)) return;
+   VLOG(1) << "Loading seed from JSON file:" << json_seed_path;
+   JSONFileValueDeserializer file_deserializer(json_seed_path);
+   int error_code;
+diff --git a/components/variations/service/variations_service.cc b/components/variations/service/variations_service.cc
+--- a/components/variations/service/variations_service.cc
++++ b/components/variations/service/variations_service.cc
+@@ -290,22 +290,7 @@ bool GetInstanceManipulations(const net::HttpResponseHeaders* headers,
+ // Variations seed fetching is only enabled in official Chrome builds, if a URL
+ // is specified on the command line, and for testing.
+ bool IsFetchingEnabled() {
+-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
+-          switches::kDisableVariationsSeedFetch)) {
+-    return false;
+-  }
+-#else
+-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
+-          switches::kVariationsServerURL) &&
+-      !g_should_fetch_for_testing) {
+-    DVLOG(1)
+-        << "Not performing repeated fetching in unofficial build without --"
+-        << switches::kVariationsServerURL << " specified.";
+-    return false;
+-  }
+-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+-  return true;
++  return false;
+ }
+ 
+ // Returns the already downloaded first run seed, and clear the seed from the
+@@ -744,7 +729,7 @@ void VariationsService::DoActualFetch() {
+   // debugger or if the machine was suspended) and the previous request hasn't
+   // completed yet. In this case, don't start a new request and just let the
+   // previous one finish.
+-  if (is_fetching_seed_) {
++  if ((true) || is_fetching_seed_) {
+     return;
+   }
+   is_fetching_seed_ = true;
+diff --git a/content/browser/loader/url_loader_throttles.cc b/content/browser/loader/url_loader_throttles.cc
+--- a/content/browser/loader/url_loader_throttles.cc
++++ b/content/browser/loader/url_loader_throttles.cc
+@@ -51,8 +51,6 @@ CreateContentBrowserURLLoaderThrottles(
+   // TODO(crbug.com/40135370): Consider whether we want to use the WebContents
+   // to determine the value for variations::Owner. Alternatively, this is the
+   // browser side, and we might be fine with Owner::kUnknown.
+-  variations::VariationsURLLoaderThrottle::AppendThrottleIfNeeded(
+-      browser_context->GetVariationsClient(), &throttles);
+ 
+   ClientHintsControllerDelegate* client_hint_delegate =
+       browser_context->GetClientHintsControllerDelegate();
+@@ -140,11 +138,6 @@ CreateContentBrowserURLLoaderThrottlesForKeepAlive(
+   std::vector<std::unique_ptr<blink::URLLoaderThrottle>> throttles =
+       GetContentClient()->browser()->CreateURLLoaderThrottlesForKeepAlive(
+           browser_context, frame_tree_node_id);
+-  // TODO(crbug.com/40135370): Consider whether we want to use the WebContents
+-  // to determine the value for variations::Owner. Alternatively, this is the
+-  // browser side, and we might be fine with Owner::kUnknown.
+-  variations::VariationsURLLoaderThrottle::AppendThrottleIfNeeded(
+-      browser_context->GetVariationsClient(), &throttles);
+ 
+   return throttles;
+ }
+diff --git a/content/browser/origin_trials/origin_trials_utils.cc b/content/browser/origin_trials/origin_trials_utils.cc
+--- a/content/browser/origin_trials/origin_trials_utils.cc
++++ b/content/browser/origin_trials/origin_trials_utils.cc
+@@ -15,7 +15,7 @@ namespace {
+ std::vector<std::string> GetHeaderValues(
+     std::string_view header_name,
+     const net::HttpResponseHeaders* headers) {
+-  if (!headers) {
++  if ((true)) {
+     return {};
+   }
+   size_t iter = 0;
+diff --git a/content/browser/renderer_host/navigation_request.cc b/content/browser/renderer_host/navigation_request.cc
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -882,6 +882,7 @@ void PersistOriginTrialsFromHeaders(
+     const network::mojom::URLResponseHead* response,
+     BrowserContext* browser_context,
+     ukm::SourceId source_id) {
++  if ((true)) return;
+   // It is not possible to serialize opaque origins, so we cannot save any
+   // information for them.
+   if (origin.opaque()) {
+diff --git a/content/renderer/variations_render_thread_observer.cc b/content/renderer/variations_render_thread_observer.cc
+--- a/content/renderer/variations_render_thread_observer.cc
++++ b/content/renderer/variations_render_thread_observer.cc
+@@ -54,14 +54,6 @@ VariationsRenderThreadObserver::~VariationsRenderThreadObserver() = default;
+ void VariationsRenderThreadObserver::AppendThrottleIfNeeded(
+     const url::Origin& top_frame_origin,
+     std::vector<std::unique_ptr<blink::URLLoaderThrottle>>* throttles) {
+-  variations::mojom::VariationsHeadersPtr variations_headers =
+-      GetVariationsData()->GetVariationsHeaders();
+-
+-  if (!variations_headers.is_null()) {
+-    throttles->push_back(
+-        std::make_unique<variations::VariationsURLLoaderThrottle>(
+-            std::move(variations_headers), top_frame_origin));
+-  }
+ }
+ 
+ void VariationsRenderThreadObserver::RegisterMojoInterfaces(
+diff --git a/cromite_flags/net/base/features_cc/Disable-fetching-of-all-field-trials.inc b/cromite_flags/net/base/features_cc/Disable-fetching-of-all-field-trials.inc
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/cromite_flags/services/network/public/cpp/features_cc/Disable-fetching-of-all-field-trials.inc b/cromite_flags/services/network/public/cpp/features_cc/Disable-fetching-of-all-field-trials.inc
+new file mode 100644
+--- /dev/null
++++ b/cromite_flags/services/network/public/cpp/features_cc/Disable-fetching-of-all-field-trials.inc
+@@ -0,0 +1 @@
++// empty file
+diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_party/blink/renderer/core/loader/document_loader.cc
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -222,13 +222,6 @@ std::vector<int> CopyInitiatorOriginTrials(
+     const Vector<mojom::blink::OriginTrialFeature>&
+         initiator_origin_trial_features) {
+   std::vector<int> result;
+-  for (auto feature : initiator_origin_trial_features) {
+-    // Convert from OriginTrialFeature to int. These values are passed between
+-    // blink navigations. OriginTrialFeature isn't visible outside of blink (and
+-    // doesn't need to be) so the values are transferred outside of blink as
+-    // ints and casted to OriginTrialFeature once being processed in blink.
+-    result.emplace_back(static_cast<int>(feature));
+-  }
+   return result;
+ }
+ 
+diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_request.h b/third_party/blink/renderer/platform/loader/fetch/resource_request.h
+--- a/third_party/blink/renderer/platform/loader/fetch/resource_request.h
++++ b/third_party/blink/renderer/platform/loader/fetch/resource_request.h
+@@ -550,7 +550,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
+   }
+   void SetTrustTokenParams(
+       std::optional<network::mojom::blink::TrustTokenParams> params) {
+-    trust_token_params_ = std::move(params);
+   }
+ 
+   // Whether either RequestorOrigin or IsolatedWorldOrigin can display the
+-- 
+

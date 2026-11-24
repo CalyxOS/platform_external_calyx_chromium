@@ -1,0 +1,36 @@
+From: Deepa <deepa@calyx.org>
+Date: Wed, 11 Nov 2026 00:51:36 +0000
+Subject: Do not send android-app referrer to websites
+
+Replaces Cromite's Disallow-Android-App-Scheme-as-referrer, which has no effect on 157.
+---
+ .../java/src/org/chromium/chrome/browser/IntentHandler.java     | 2 ++
+ .../org/chromium/chrome/browser/customtabs/ClientManager.java   | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/IntentHandler.java b/chrome/android/java/src/org/chromium/chrome/browser/IntentHandler.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/IntentHandler.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/IntentHandler.java
+@@ -780,6 +780,8 @@ public class IntentHandler {
+      * apps to specify.
+      */
+     private static boolean isValidReferrerHeader(Uri referrer) {
++        // CalyxOS: do not send the calling app name (android-app://) to websites.
++        if ((true)) return false;
+         if (referrer == null) return false;
+         Uri normalized = referrer.normalizeScheme();
+         return TextUtils.equals(normalized.getScheme(), IntentUtils.ANDROID_APP_REFERRER_SCHEME)
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/ClientManager.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/ClientManager.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/ClientManager.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/ClientManager.java
+@@ -676,6 +676,8 @@ class ClientManager {
+      */
+     public synchronized @Nullable Referrer getDefaultReferrerForSession(
+             SessionHolder sessionHolder) {
++        // CalyxOS: do not send the calling app name (android-app://) to websites.
++        if ((true)) return null;
+         return IntentHandler.constructValidReferrerForAuthority(
+                 getClientPackageNameForSession(sessionHolder));
+     }
+-- 
+

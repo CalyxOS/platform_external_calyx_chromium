@@ -1,0 +1,56 @@
+From: uazo <uazo@users.noreply.github.com>
+Date: Sun, 5 Nov 2023 18:05:19 +0000
+Subject: Disable Service and Shared workers on 3P iframe
+
+Disabled by default due https://bugs.chromium.org/p/chromium/issues/detail?id=1147281
+Workers can be reenabled per top-site-url using "Allow 3P Cookies"
+("Block 3P Cookies" in ui to off) in site settings
+
+License: GPL-2.0-or-later - https://spdx.org/licenses/GPL-2.0-or-later.html
+
+Change-Id: Icc76f3b70029620e5b86b4e8a0adb83899cf7650
+---
+ .../content_settings_utils.cc                 | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/components/embedder_support/content_settings_utils.cc b/components/embedder_support/content_settings_utils.cc
+--- a/components/embedder_support/content_settings_utils.cc
++++ b/components/embedder_support/content_settings_utils.cc
+@@ -78,6 +78,17 @@ content::AllowServiceWorkerResult AllowServiceWorker(
+       scope, site_for_cookies, top_frame_origin, net::CookieSettingOverrides(),
+       storage_key.ToCookiePartitionKey());
+ 
++  // Disable Service Workers in third-party frames (crbug.com/1147281), unless
++  // full third-party cookie access is allowed for this site.
++  if (allow_cookies &&
++      (!top_frame_origin.has_value() ||
++       !top_frame_origin->IsSameOriginWith(scope)) &&
++      !cookie_settings->IsFullCookieAccessAllowed(
++          scope, site_for_cookies, top_frame_origin,
++          net::CookieSettingOverrides(), storage_key.ToCookiePartitionKey())) {
++    allow_cookies = false;
++  }
++
+   return content::AllowServiceWorkerResult::FromPolicy(!allow_javascript,
+                                                        !allow_cookies);
+ }
+@@ -96,6 +107,17 @@ bool AllowSharedWorker(
+       worker_url, site_for_cookies, top_frame_origin,
+       net::CookieSettingOverrides(), storage_key.ToCookiePartitionKey());
+ 
++  // Disable Shared Workers in third-party frames (crbug.com/1147281), unless
++  // full third-party cookie access is allowed for this site.
++  if (allow &&
++      (!top_frame_origin.has_value() ||
++       !top_frame_origin->IsSameOriginWith(worker_url)) &&
++      !cookie_settings->IsFullCookieAccessAllowed(
++          worker_url, site_for_cookies, top_frame_origin,
++          net::CookieSettingOverrides(), storage_key.ToCookiePartitionKey())) {
++    allow = false;
++  }
++
+   content_settings::PageSpecificContentSettings::SharedWorkerAccessed(
+       render_process_id, render_frame_id, worker_url, name, storage_key,
+       same_site_cookies, !allow);
+-- 
+
