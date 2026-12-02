@@ -1,0 +1,58 @@
+From: Deepa <deepa@calyx.org>
+Date: Thu, 26 Nov 2026 18:41:15 +0000
+Subject: Load link when app prompt is dismissed
+
+With "Ask before opening apps", tapping a link that an installed app
+can handle shows a "Continue to <app>?" message. Dismissing that
+message (swipe or timeout) did nothing, so the user stayed on the
+previous page and had to use "Open in new tab" to read the link.
+
+Now a swipe or timeout loads the link in the browser, or the browser
+fallback URL for intent:// links. tel:, mailto: and other non-web
+links behave as before, and Continue still opens the app.
+
+Issue: calyxos#3377
+---
+ .../ExternalNavigationHandler.java            | 27 ++++++++++++++++---
+ 1 file changed, 24 insertions(+), 3 deletions(-)
+
+diff --git a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
+--- a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
++++ b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
+@@ -2975,10 +2975,31 @@ public class ExternalNavigationHandler implements ExternalNavigationHelper {
+                                 MessageBannerProperties.ON_DISMISSED,
+                                 (dismissReason) -> {
+                                     if (dismissReason == DismissReason.PRIMARY_ACTION) return;
+-                                    if (params.getRequiredAsyncActionTakenCallback() != null) {
+-                                        params.getRequiredAsyncActionTakenCallback()
+-                                                .onResult(AsyncActionTakenParams.forNoAction());
++                                    var callback = params.getRequiredAsyncActionTakenCallback();
++                                    if (callback == null) return;
++                                    // CalyxOS: if the user swipes the message away or lets it time
++                                    // out, load the link in the browser instead of doing nothing
++                                    // (calyxos#3377).
++                                    if (dismissReason == DismissReason.GESTURE
++                                            || dismissReason == DismissReason.TIMER) {
++                                        GURL url = params.getUrl();
++                                        GURL target = null;
++                                        if (UrlUtilities.isAcceptedScheme(url)) {
++                                            target = url;
++                                        } else if (!browserFallbackUrl.isEmpty()) {
++                                            target = browserFallbackUrl;
++                                        }
++                                        if (target != null) {
++                                            if (params.getRedirectHandler().isOnNavigation()) {
++                                                params.getRedirectHandler()
++                                                        .setShouldNotOverrideUrlLoadingOnCurrentRedirectChain();
++                                            }
++                                            callback.onResult(
++                                                    AsyncActionTakenParams.forNavigate(target, params));
++                                            return;
++                                        }
+                                     }
++                                    callback.onResult(AsyncActionTakenParams.forNoAction());
+                                 })
+                         .build();
+         messageDispatcher.enqueueMessage(message, webContents, MessageScopeType.NAVIGATION, false);
+-- 
+
