@@ -1,0 +1,64 @@
+From: Deepa <deepa@calyx.org>
+Date: Wed, 11 Nov 2026 18:59:40 +0000
+Subject: Enable Global Privacy Control by default
+
+Replaces Cromite's Enable-Global-Privacy-Control. Turns on upstream's GPC and its opt-out setting, on by default.
+
+158: kUniversalOptOut is enabled by default upstream (437e79d117f52); only kUniversalOptOutSettings still needs enabling, and it is required for the renderer to receive the GPC pref.
+---
+ .../browser/privacy/settings/UniversalOptOutSettings.java       | 2 ++
+ components/universal_optout/features.cc                         | 2 +-
+ components/universal_optout/prefs.cc                            | 2 +-
+ .../blink/renderer/platform/runtime_enabled_features.json5      | 2 +-
+ 4 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java
+@@ -104,6 +104,8 @@ public class UniversalOptOutSettings extends ChromeBaseSettingsFragment {
+             return false;
+         }
+ 
++        // CalyxOS: always show the setting, so it can be switched back on.
++        if ((true)) return true;
+         PrefService userPrefs = UserPrefs.get(profile);
+         return userPrefs.getBoolean(Pref.UNIVERSAL_OPT_OUT_ENABLED)
+                 || PrivacyPreferencesManagerImpl.getInstance().isUniversalOptOutEligible(profile);
+diff --git a/components/universal_optout/features.cc b/components/universal_optout/features.cc
+--- a/components/universal_optout/features.cc
++++ b/components/universal_optout/features.cc
+@@ -26,7 +26,7 @@ BASE_FEATURE(kUniversalOptOutExtension, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kUniversalOptOutExtensionSilent,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kUniversalOptOutSettings, base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kUniversalOptOutSettings, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kUniversalOptOutUpdateOnGeoLocationChanged,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+diff --git a/components/universal_optout/prefs.cc b/components/universal_optout/prefs.cc
+--- a/components/universal_optout/prefs.cc
++++ b/components/universal_optout/prefs.cc
+@@ -12,7 +12,7 @@ namespace universal_optout::prefs {
+ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
+   registry->RegisterDictionaryPref(prefs::kUniversalOptOutEligibilityHistory);
+   registry->RegisterBooleanPref(prefs::kUniversalOptOutEligible, false);
+-  registry->RegisterBooleanPref(prefs::kUniversalOptOutEnabled, false);
++  registry->RegisterBooleanPref(prefs::kUniversalOptOutEnabled, true);
+ }
+ 
+ }  // namespace universal_optout::prefs
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -3679,7 +3679,7 @@
+     {
+       // Gates the navigator.globalPrivacyControl JavaScript API.
+       name: "GlobalPrivacyControlApi",
+-      status: "experimental",
++      status: "stable",
+     },
+     {
+       name: "GlobalPrivacyControlForce",
+-- 
+
