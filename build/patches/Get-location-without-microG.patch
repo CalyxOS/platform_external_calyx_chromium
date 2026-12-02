@@ -1,0 +1,158 @@
+From: Deepa <deepa@calyx.org>
+Date: Thu, 26 Nov 2026 19:23:38 +0000
+Subject: Get location without microG
+
+Without Play Services (e.g. microG turned off), Chromium could not
+get any location:
+- With ApproximateGeolocationPermission (on by default), an
+  approximate request while Chromium holds the precise app
+  permission was refused at once ("Cannot generate approximate
+  location."), which also stopped running precise requests.
+- Low-accuracy requests (e.g. Google Maps "my location") use the
+  network provider, which is disabled without microG, so they
+  waited and timed out.
+
+Now the approximate request gets the location and snaps it to a
+~2 km grid (accuracy 3000 m, no altitude/speed/bearing) before it
+is passed on, so the precise/approximate choice keeps working. When
+no network provider is enabled, low-accuracy requests use GPS.
+The microG path (LocationProviderGmsCore) is unchanged.
+
+Issue: calyxos#3659
+---
+ .../geolocation/LocationProviderAndroid.java  | 88 +++++++++++++++----
+ 1 file changed, 71 insertions(+), 17 deletions(-)
+
+diff --git a/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderAndroid.java b/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderAndroid.java
+--- a/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderAndroid.java
++++ b/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderAndroid.java
+@@ -43,6 +43,7 @@ public class LocationProviderAndroid implements LocationProvider {
+     private @Nullable LocationListener mLocationListener;
+     private boolean mIsRunning;
+     private boolean mEffectiveHighAccuracy;
++    private boolean mCoarsenLocation;
+ 
+     private final Context mContext;
+ 
+@@ -58,19 +59,16 @@ public class LocationProviderAndroid implements LocationProvider {
+     public void start(boolean enableHighAccuracy) {
+         ThreadUtils.assertOnUiThread();
+ 
+-        // When Chrome is granted with app-level precise permission, we cannot generate
+-        // approximate (coarse) location using Criteria. To avoid leaking precise location
+-        // when coarse location is requested, report a position error.
+-        // See crbug.com/502587667.
+-        if (PermissionsAndroidFeatureMap.isEnabled(
+-                        PermissionsAndroidFeatureList.APPROXIMATE_GEOLOCATION_PERMISSION)
+-                && !enableHighAccuracy
+-                && mContext.checkCallingOrSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+-                        == PackageManager.PERMISSION_GRANTED) {
+-            unregisterFromLocationUpdates();
+-            LocationProviderAdapter.newErrorAvailable("Cannot generate approximate location.");
+-            return;
+-        }
++        // CalyxOS: when Chrome has app-level precise permission and an approximate location
++        // is requested, upstream reports an error because Criteria cannot generate a coarse
++        // location (crbug.com/502587667). Without Play Services (e.g. microG turned off) this
++        // breaks every location request. Instead, get the location and make it approximate
++        // here before passing it on (calyxos#3659).
++        mCoarsenLocation =
++                PermissionsAndroidFeatureMap.isEnabled(
++                                PermissionsAndroidFeatureList.APPROXIMATE_GEOLOCATION_PERMISSION)
++                        && !enableHighAccuracy
++                        && hasFineLocationPermission();
+ 
+         final boolean requestedHighAccuracy = enableHighAccuracy;
+         mEffectiveHighAccuracy = requestedHighAccuracy;
+@@ -146,7 +144,8 @@ public class LocationProviderAndroid implements LocationProvider {
+                                         histogramName, (int) location.getAccuracy());
+                             }
+                             LocationProviderAdapter.onNewLocationAvailable(
+-                                    location, requestedHighAccuracy);
++                                    mCoarsenLocation ? coarsenLocation(location) : location,
++                                    requestedHighAccuracy);
+                         }
+                     }
+ 
+@@ -180,8 +179,18 @@ public class LocationProviderAndroid implements LocationProvider {
+                     criteria.setAccuracy(Criteria.ACCURACY_FINE);
+                 }
+             }
+-            mLocationManager.requestLocationUpdates(
+-                    0, 0, criteria, mLocationListener, ThreadUtils.getUiThreadLooper());
++            @Nullable String gpsFallbackProvider = getGpsFallbackProvider();
++            if (gpsFallbackProvider != null) {
++                mLocationManager.requestLocationUpdates(
++                        gpsFallbackProvider,
++                        0,
++                        0,
++                        mLocationListener,
++                        ThreadUtils.getUiThreadLooper());
++            } else {
++                mLocationManager.requestLocationUpdates(
++                        0, 0, criteria, mLocationListener, ThreadUtils.getUiThreadLooper());
++            }
+         } catch (SecurityException e) {
+             Log.e(
+                     TAG,
+@@ -224,7 +233,8 @@ public class LocationProviderAndroid implements LocationProvider {
+                 mLocationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER);
+         if (location != null) {
+             ThreadUtils.assertOnUiThread();
+-            LocationProviderAdapter.onNewLocationAvailable(location, true);
++            LocationProviderAdapter.onNewLocationAvailable(
++                    mCoarsenLocation ? coarsenLocation(location) : location, true);
+         }
+         return true;
+     }
+@@ -240,4 +250,48 @@ public class LocationProviderAndroid implements LocationProvider {
+                 && providers.size() == 1
+                 && providers.get(0).equals(LocationManager.PASSIVE_PROVIDER);
+     }
++
++    private boolean hasFineLocationPermission() {
++        return mContext.checkCallingOrSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
++                == PackageManager.PERMISSION_GRANTED;
++    }
++
++    /**
++     * CalyxOS: low-accuracy requests normally use the network location provider. Without Play
++     * Services (e.g. microG turned off) that provider is disabled, so the request never gets a
++     * location. In that case use GPS instead, if Chrome is allowed to (calyxos#3659).
++     */
++    @RequiresNonNull("mLocationManager")
++    private @Nullable String getGpsFallbackProvider() {
++        if (mEffectiveHighAccuracy) return null;
++        if (!hasFineLocationPermission()) return null;
++        if (mLocationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) return null;
++        if (!mLocationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) return null;
++        return LocationManager.GPS_PROVIDER;
++    }
++
++    /**
++     * CalyxOS: makes a location approximate by snapping it to a grid of about 2 km and leaving
++     * out altitude, speed and bearing (calyxos#3659).
++     */
++    private static Location coarsenLocation(Location precise) {
++        final double gridMeters = 2000.0;
++        final double metersPerDegree = 111320.0;
++        double latStep = gridMeters / metersPerDegree;
++        double lat = Math.round(precise.getLatitude() / latStep) * latStep;
++        lat = Math.max(-90.0, Math.min(90.0, lat));
++        double cosLat = Math.max(Math.cos(Math.toRadians(lat)), 0.01);
++        double lngStep = latStep / cosLat;
++        double lng = Math.round(precise.getLongitude() / lngStep) * lngStep;
++        if (lng > 180.0) lng -= 360.0;
++        if (lng < -180.0) lng += 360.0;
++
++        Location coarse = new Location(precise.getProvider());
++        coarse.setLatitude(lat);
++        coarse.setLongitude(lng);
++        coarse.setAccuracy(3000.0f);
++        coarse.setTime(precise.getTime());
++        coarse.setElapsedRealtimeNanos(precise.getElapsedRealtimeNanos());
++        return coarse;
++    }
+ }
+-- 
+
