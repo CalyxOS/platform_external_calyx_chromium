@@ -177,20 +177,6 @@ git add .; git am --resolved
 # Then you can continue applying the remaining patches until all are applied:
 USE_WIGGLE=auto apply_patches_resume
 
-# Update the version code.
-# Edit args.gn to adapt the version code according to the value of $V.
-# Be sure to edit android_default_version_code, too. For example, for Chromium 12.0.3456.789:
-# android_default_version_code = "345678900"
-# android_default_version_name = "12.0.3456.789"
-# (Note that the major version is not part of the version code.)
-# (If '789' were only two digits, e.g. '78', you would use '078' in the part of the version code.)
-# FIXME: Perhaps this could be automated.
-echo $V
-nano args.gn
-
-# Amend the LAST args commit. No need to alter the commit message.
-git commit -a --amend
-
 # Try to build, fix any issues, and repeat.
 # FIXME: Consider talking about how issues are fixed.
 build
@@ -249,25 +235,6 @@ git add .; git am --resolved
 
 # Then you can continue applying the remaining patches until all are applied:
 USE_WIGGLE=auto apply_patches_resume
-```
-
-Then you can continue with the final steps:
-
-```bash
-# When all is complete, ...
-# Update the version code.
-# Edit args.gn to adapt the version code according to the value of $V.
-# Be sure to edit android_default_version_code, too. For example, for Chromium 12.0.3456.789:
-# android_default_version_code = "345678900"
-# android_default_version_name = "12.0.3456.789"
-# (Note that the major version is not part of the version code.)
-# (If '789' were only two digits, e.g. '78', you would use '078' in the part of the version code.)
-# FIXME: Perhaps this could be automated.
-echo $V
-nano args.gn
-
-# Amend the LAST args commit. No need to alter the commit message.
-git commit -a --amend
 ```
 
 Optional step only if you followed the cromite update process above:
