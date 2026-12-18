@@ -11,7 +11,6 @@ Change-Id: I85c134e85ede5ab1ad30643cb84b4c7f3aca08f7
 ---
  components/embedder_support/user_agent_utils.cc   |  4 +---
  content/browser/client_hints/client_hints.cc      | 15 ++++++++++-----
- .../browser/loader/navigation_url_loader_impl.cc  |  5 +++++
  .../about_flags_cc/Client-hints-overrides.inc     |  9 +++++++++
  .../common/features_cc/Client-hints-overrides.inc |  1 +
  .../cpp/features_cc/Client-hints-overrides.inc    |  1 +
@@ -24,7 +23,7 @@ Change-Id: I85c134e85ede5ab1ad30643cb84b4c7f3aca08f7
  .../renderer/core/frame/navigator_ua_data.idl     |  5 ++++-
  .../renderer/core/loader/frame_fetch_context.cc   |  4 +++-
  .../platform/runtime_enabled_features.json5       |  5 +++++
- 15 files changed, 55 insertions(+), 13 deletions(-)
+ 14 files changed, 50 insertions(+), 13 deletions(-)
  create mode 100644 cromite_flags/chrome/browser/about_flags_cc/Client-hints-overrides.inc
  create mode 100644 cromite_flags/content/common/features_cc/Client-hints-overrides.inc
  create mode 100644 cromite_flags/services/network/public/cpp/features_cc/Client-hints-overrides.inc
@@ -32,7 +31,7 @@ Change-Id: I85c134e85ede5ab1ad30643cb84b4c7f3aca08f7
 diff --git a/components/embedder_support/user_agent_utils.cc b/components/embedder_support/user_agent_utils.cc
 --- a/components/embedder_support/user_agent_utils.cc
 +++ b/components/embedder_support/user_agent_utils.cc
-@@ -159,9 +159,7 @@ const blink::UserAgentBrandList GetUserAgentBrandList(
+@@ -162,9 +162,7 @@ const blink::UserAgentBrandList GetUserAgentBrandList(
    bool parse_result = base::StringToInt(major_version, &major_version_number);
    DCHECK(parse_result);
    std::optional<std::string> brand;
@@ -89,21 +88,6 @@ diff --git a/content/browser/client_hints/client_hints.cc b/content/browser/clie
    CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M160);
    CHECK(context, base::NotFatalUntil::M160);
    CHECK(parsed_headers, base::NotFatalUntil::M160);
-diff --git a/content/browser/loader/navigation_url_loader_impl.cc b/content/browser/loader/navigation_url_loader_impl.cc
---- a/content/browser/loader/navigation_url_loader_impl.cc
-+++ b/content/browser/loader/navigation_url_loader_impl.cc
-@@ -1790,6 +1790,11 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
-     return;
-   }
- 
-+  if (!base::FeatureList::IsEnabled(network::features::kAcceptCHFrame)) {
-+    std::move(callback).Run(net::OK);
-+    return;
-+  }
-+
-   LogAcceptCHFrameStatus(AcceptCHFrameRestart::kFramePresent);
- 
-   // Given that this is happening in the middle of navigation, there should
 diff --git a/cromite_flags/chrome/browser/about_flags_cc/Client-hints-overrides.inc b/cromite_flags/chrome/browser/about_flags_cc/Client-hints-overrides.inc
 new file mode 100644
 --- /dev/null
@@ -144,7 +128,7 @@ diff --git a/net/http/http_network_transaction.cc b/net/http/http_network_transa
 diff --git a/services/network/public/cpp/client_hints.cc b/services/network/public/cpp/client_hints.cc
 --- a/services/network/public/cpp/client_hints.cc
 +++ b/services/network/public/cpp/client_hints.cc
-@@ -58,6 +58,7 @@ constexpr auto kDecodeMap = MakeDecodeMap();
+@@ -48,6 +48,7 @@ constexpr auto kDecodeMap =
  
  std::optional<std::vector<network::mojom::WebClientHintsType>>
  ParseClientHintsHeader(const std::string& header) {
@@ -257,7 +241,7 @@ diff --git a/third_party/blink/renderer/core/loader/frame_fetch_context.cc b/thi
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -779,6 +779,11 @@
+@@ -829,6 +829,11 @@
        name: "AriaNotifyV2",
        status: {"Android": "test", "Win": "test", "Mac": "test", "Linux": "test"},
      },

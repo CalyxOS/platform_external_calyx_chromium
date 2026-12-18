@@ -50,7 +50,7 @@ Change-Id: If29db53656dc4f8163ef145eb3bf153bef9058f5
  .../renderer/core/html/canvas/text_metrics.h  |   2 +
  .../renderer/core/svg/svg_graphics_element.cc |   2 +
  .../core/svg/svg_text_content_element.cc      |  27 ++-
- .../canvas2d/base_rendering_context_2d.cc     |  23 ++-
+ .../canvas2d/base_rendering_context_2d.cc     |  24 ++-
  third_party/blink/renderer/platform/BUILD.gn  |   5 +-
  .../platform/exported/web_runtime_features.cc |  12 ++
  .../platform/graphics/image_data_buffer.cc    |   7 +
@@ -60,7 +60,7 @@ Change-Id: If29db53656dc4f8163ef145eb3bf153bef9058f5
  third_party/ungoogled/BUILD.gn                |  10 ++
  third_party/ungoogled/ungoogled_switches.cc   |  18 ++
  third_party/ungoogled/ungoogled_switches.h    |  18 ++
- 27 files changed, 385 insertions(+), 9 deletions(-)
+ 27 files changed, 386 insertions(+), 9 deletions(-)
  create mode 100755 cromite_flags/chrome/browser/about_flags_cc/Multiple-fingerprinting-mitigations.inc
  create mode 100644 third_party/ungoogled/BUILD.gn
  create mode 100644 third_party/ungoogled/ungoogled_switches.cc
@@ -69,18 +69,18 @@ Change-Id: If29db53656dc4f8163ef145eb3bf153bef9058f5
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1440,6 +1440,7 @@ source_set("core") {
+@@ -1451,6 +1451,7 @@ source_set("core") {
      "//pdf:features",
      "//services/device/public/cpp:device_features",
      "//services/device/public/cpp/geolocation",
 +    "//third_party/ungoogled:switches",
      "//services/device/public/cpp/geolocation:buildflags",
      "//services/metrics",
-     "//ui/base:ozone_buildflags",
+     "//services/screen_ai/buildflags",
 diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
 --- a/chrome/browser/about_flags.cc
 +++ b/chrome/browser/about_flags.cc
-@@ -287,6 +287,8 @@
+@@ -278,6 +278,8 @@
  #include "ui/native_theme/features/native_theme_features.h"
  #include "url/url_features.h"
  
@@ -92,7 +92,7 @@ diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
 diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
 --- a/content/browser/BUILD.gn
 +++ b/content/browser/BUILD.gn
-@@ -350,6 +350,7 @@ source_set("browser") {
+@@ -347,6 +347,7 @@ source_set("browser") {
      "//third_party/re2",
      "//third_party/snappy",
      "//third_party/sqlite",
@@ -103,7 +103,7 @@ diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
 diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content/browser/renderer_host/render_process_host_impl.cc
 --- a/content/browser/renderer_host/render_process_host_impl.cc
 +++ b/content/browser/renderer_host/render_process_host_impl.cc
-@@ -226,6 +226,7 @@
+@@ -230,6 +230,7 @@
  #include "url/gurl.h"
  #include "url/origin.h"
  
@@ -111,7 +111,7 @@ diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content
  #if BUILDFLAG(IS_ANDROID)
  #include "base/android/child_process_binding_types.h"
  #include "content/browser/font_unique_name_lookup/font_unique_name_lookup_service.h"
-@@ -3950,6 +3951,9 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
+@@ -3948,6 +3949,9 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
        switches::kDisableBestEffortTasks,
        switches::kDisableBreakpad,
        switches::kDisableFileSystem,
@@ -144,7 +144,7 @@ diff --git a/content/child/runtime_features.cc b/content/child/runtime_features.
  #if BUILDFLAG(IS_ANDROID)
  #include "base/android/android_info.h"
  #include "base/android/device_info.h"
-@@ -410,6 +412,12 @@ void SetRuntimeFeaturesFromCommandLine(const base::CommandLine& command_line) {
+@@ -400,6 +402,12 @@ void SetRuntimeFeaturesFromCommandLine(const base::CommandLine& command_line) {
  // as a last resort.
  void SetCustomizedRuntimeFeaturesFromCombinedArgs(
      const base::CommandLine& command_line) {
@@ -181,7 +181,7 @@ new file mode 100755
 diff --git a/third_party/blink/public/platform/web_runtime_features.h b/third_party/blink/public/platform/web_runtime_features.h
 --- a/third_party/blink/public/platform/web_runtime_features.h
 +++ b/third_party/blink/public/platform/web_runtime_features.h
-@@ -69,6 +69,9 @@ class BLINK_PLATFORM_EXPORT WebRuntimeFeatures : public WebRuntimeFeaturesBase {
+@@ -89,6 +89,9 @@ class BLINK_PLATFORM_EXPORT WebRuntimeFeatures : public WebRuntimeFeaturesBase {
    static void UpdateStatusFromBaseFeatures();
  
    static void EnableOverlayScrollbars(bool);
@@ -194,15 +194,15 @@ diff --git a/third_party/blink/public/platform/web_runtime_features.h b/third_pa
 diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
 --- a/third_party/blink/renderer/core/dom/document.cc
 +++ b/third_party/blink/renderer/core/dom/document.cc
-@@ -41,6 +41,7 @@
- #include "base/i18n/time_formatting.h"
+@@ -44,6 +44,7 @@
  #include "base/metrics/histogram_functions.h"
+ #include "base/no_destructor.h"
  #include "base/notreached.h"
 +#include "base/rand_util.h"
  #include "base/strings/stringprintf.h"
  #include "base/task/single_thread_task_runner.h"
  #include "base/time/time.h"
-@@ -1060,6 +1061,17 @@ Document::Document(const DocumentInit& initializer,
+@@ -1067,6 +1068,17 @@ Document::Document(const DocumentInit& initializer,
        data_(MakeGarbageCollected<DocumentData>(GetExecutionContext())) {
    TRACE_EVENT("blink", "Document::Document", perfetto::Flow::FromPointer(this));
    DCHECK(agent_);
@@ -220,7 +220,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
        features::kDelayAsyncScriptExecutionDelayByDefaultParam.Get()) {
      script_runner_delayer_->Activate();
-@@ -2878,6 +2890,14 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
+@@ -2887,6 +2899,14 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
  #endif
  }
  
@@ -238,7 +238,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 diff --git a/third_party/blink/renderer/core/dom/document.h b/third_party/blink/renderer/core/dom/document.h
 --- a/third_party/blink/renderer/core/dom/document.h
 +++ b/third_party/blink/renderer/core/dom/document.h
-@@ -601,6 +601,10 @@ class CORE_EXPORT Document : public ContainerNode,
+@@ -612,6 +612,10 @@ class CORE_EXPORT Document : public ContainerNode,
      has_xml_declaration_ = has_xml_declaration ? 1 : 0;
    }
  
@@ -249,7 +249,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.h b/third_party/blink/
    V8VisibilityState visibilityState() const;
    String visibilityStateAsString() const;
    bool IsPageVisible() const;
-@@ -2962,6 +2966,9 @@ class CORE_EXPORT Document : public ContainerNode,
+@@ -2997,6 +3001,9 @@ class CORE_EXPORT Document : public ContainerNode,
  
    base::ElapsedTimer start_time_;
  
@@ -262,7 +262,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.h b/third_party/blink/
 diff --git a/third_party/blink/renderer/core/dom/element.cc b/third_party/blink/renderer/core/dom/element.cc
 --- a/third_party/blink/renderer/core/dom/element.cc
 +++ b/third_party/blink/renderer/core/dom/element.cc
-@@ -3468,6 +3468,7 @@ void Element::ClientQuads(Vector<gfx::QuadF>& quads) const {
+@@ -3546,6 +3546,7 @@ void Element::ClientQuads(Vector<gfx::QuadF>& quads) const {
        quads.push_back(element_layout_object->LocalToAbsoluteQuad(
            gfx::QuadF(element_layout_object->ObjectBoundingBox())));
      }
@@ -270,7 +270,7 @@ diff --git a/third_party/blink/renderer/core/dom/element.cc b/third_party/blink/
      return;
    }
  
-@@ -3476,6 +3477,10 @@ void Element::ClientQuads(Vector<gfx::QuadF>& quads) const {
+@@ -3554,6 +3555,10 @@ void Element::ClientQuads(Vector<gfx::QuadF>& quads) const {
        element_layout_object->IsBR()) {
      element_layout_object->AbsoluteQuads(quads);
    }
@@ -281,7 +281,7 @@ diff --git a/third_party/blink/renderer/core/dom/element.cc b/third_party/blink/
  }
  
  DOMRectList* Element::getClientRects() {
-@@ -3572,6 +3577,9 @@ gfx::RectF Element::GetBoundingClientRectNoLifecycleUpdate() const {
+@@ -3650,6 +3655,9 @@ gfx::RectF Element::GetBoundingClientRectNoLifecycleUpdate() const {
    DCHECK(element_layout_object);
    GetDocument().AdjustRectForScrollAndAbsoluteZoom(result,
                                                     *element_layout_object);
@@ -294,7 +294,7 @@ diff --git a/third_party/blink/renderer/core/dom/element.cc b/third_party/blink/
 diff --git a/third_party/blink/renderer/core/dom/range.cc b/third_party/blink/renderer/core/dom/range.cc
 --- a/third_party/blink/renderer/core/dom/range.cc
 +++ b/third_party/blink/renderer/core/dom/range.cc
-@@ -1668,6 +1668,12 @@ DOMRectList* Range::getClientRects() const {
+@@ -1671,6 +1671,12 @@ DOMRectList* Range::getClientRects() const {
    Vector<gfx::QuadF> quads;
    GetBorderAndTextQuads(quads);
  
@@ -307,7 +307,7 @@ diff --git a/third_party/blink/renderer/core/dom/range.cc b/third_party/blink/re
    return MakeGarbageCollected<DOMRectList>(quads);
  }
  
-@@ -1820,7 +1826,11 @@ gfx::RectF Range::BoundingRect() const {
+@@ -1823,7 +1829,11 @@ gfx::RectF Range::BoundingRect() const {
  
    // If all rects are empty, return the first rect.
    if (result.IsEmpty() && !quads.empty())
@@ -331,7 +331,7 @@ diff --git a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creat
  #include "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
  #include "third_party/blink/renderer/platform/graphics/unaccelerated_static_bitmap_image.h"
  #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-@@ -222,6 +223,9 @@ CanvasAsyncBlobCreator::CanvasAsyncBlobCreator(
+@@ -187,6 +188,9 @@ CanvasAsyncBlobCreator::CanvasAsyncBlobCreator(
                             std::min(info.height(), max_dimension));
          src_data_.reset(info, src_data_.addr(), src_data_.rowBytes());
        }
@@ -382,7 +382,7 @@ diff --git a/third_party/blink/renderer/core/html/canvas/text_metrics.h b/third_
 diff --git a/third_party/blink/renderer/core/svg/svg_graphics_element.cc b/third_party/blink/renderer/core/svg/svg_graphics_element.cc
 --- a/third_party/blink/renderer/core/svg/svg_graphics_element.cc
 +++ b/third_party/blink/renderer/core/svg/svg_graphics_element.cc
-@@ -269,6 +269,8 @@ SVGRectTearOff* SVGGraphicsElement::getBBoxFromJavascript() {
+@@ -272,6 +272,8 @@ SVGRectTearOff* SVGGraphicsElement::getBBoxFromJavascript() {
    if (const auto* layout_object = GetLayoutObject()) {
      bounding_box = GetBBox();
  
@@ -394,7 +394,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_graphics_element.cc b/third
 diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/third_party/blink/renderer/core/svg/svg_text_content_element.cc
 --- a/third_party/blink/renderer/core/svg/svg_text_content_element.cc
 +++ b/third_party/blink/renderer/core/svg/svg_text_content_element.cc
-@@ -39,6 +39,7 @@
+@@ -40,6 +40,7 @@
  #include "third_party/blink/renderer/platform/bindings/exception_state.h"
  #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
  #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
@@ -402,7 +402,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
  
  namespace blink {
  
-@@ -113,13 +114,16 @@ float SVGTextContentElement::getComputedTextLength() {
+@@ -114,13 +115,16 @@ float SVGTextContentElement::getComputedTextLength() {
    GetDocument().UpdateStyleAndLayoutForNode(this,
                                              DocumentUpdateReason::kJavaScript);
    auto* layout_object = GetLayoutObject();
@@ -421,7 +421,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
  }
  
  float SVGTextContentElement::getSubStringLength(
-@@ -142,12 +146,14 @@ float SVGTextContentElement::getSubStringLength(
+@@ -143,12 +147,14 @@ float SVGTextContentElement::getSubStringLength(
      nchars = number_of_chars - charnum;
  
    auto* layout_object = GetLayoutObject();
@@ -438,7 +438,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
  }
  
  SVGPointTearOff* SVGTextContentElement::getStartPositionOfChar(
-@@ -171,6 +177,8 @@ SVGPointTearOff* SVGTextContentElement::getStartPositionOfChar(
+@@ -172,6 +178,8 @@ SVGPointTearOff* SVGTextContentElement::getStartPositionOfChar(
          SvgTextQuery(*layout_object).StartPositionOfCharacter(charnum),
          layout_object->Style().EffectiveZoom());
    }
@@ -447,7 +447,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
    return SVGPointTearOff::CreateDetached(point);
  }
  
-@@ -195,6 +203,8 @@ SVGPointTearOff* SVGTextContentElement::getEndPositionOfChar(
+@@ -196,6 +204,8 @@ SVGPointTearOff* SVGTextContentElement::getEndPositionOfChar(
          SvgTextQuery(*layout_object).EndPositionOfCharacter(charnum),
          layout_object->Style().EffectiveZoom());
    }
@@ -456,7 +456,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
    return SVGPointTearOff::CreateDetached(point);
  }
  
-@@ -219,6 +229,8 @@ SVGRectTearOff* SVGTextContentElement::getExtentOfChar(
+@@ -220,6 +230,8 @@ SVGRectTearOff* SVGTextContentElement::getExtentOfChar(
          SvgTextQuery(*layout_object).ExtentOfCharacter(charnum),
          layout_object->Style().EffectiveZoom());
    }
@@ -465,7 +465,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
    return SVGRectTearOff::CreateDetached(rect);
  }
  
-@@ -252,8 +264,11 @@ int SVGTextContentElement::getCharNumAtPosition(const DOMPointInit* point) {
+@@ -253,8 +265,11 @@ int SVGTextContentElement::getCharNumAtPosition(const DOMPointInit* point) {
                                              DocumentUpdateReason::kJavaScript);
    auto* layout_object = GetLayoutObject();
    if (IsNGTextOrInline(layout_object)) {
@@ -482,7 +482,7 @@ diff --git a/third_party/blink/renderer/core/svg/svg_text_content_element.cc b/t
 diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
 --- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
 +++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
-@@ -148,6 +148,8 @@
+@@ -158,6 +158,8 @@
  #include "ui/gfx/geometry/transform.h"
  #include "ui/gfx/geometry/vector2d_f.h"
  
@@ -491,18 +491,19 @@ diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_c
  // Including "base/time/time.h" triggers a bug in IWYU.
  // https://github.com/include-what-you-use/include-what-you-use/issues/1122
  // IWYU pragma: no_include "base/numerics/clamped_math.h"
-@@ -1517,6 +1519,10 @@ ImageData* BaseRenderingContext2D::getImageDataInternal(
+@@ -1686,6 +1688,11 @@ ImageData* BaseRenderingContext2D::getImageDataInternal(
            snapshot->PaintImageForCurrentFrame().GetSkImageInfo().bounds();
        DCHECK(!bounds.intersect(SkIRect::MakeXYWH(sx, sy, sw, sh)));
      }
 +
 +    if (read_pixels_successful && RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {
++      SkPixmap image_data_pixmap = image_data->GetSkPixmap();
 +      StaticBitmapImage::ShuffleSubchannelColorData(image_data_pixmap, sx, sy);
 +    }
    }
  
    return image_data;
-@@ -2249,7 +2255,22 @@ void BaseRenderingContext2D::DrawTextInternal(
+@@ -2463,7 +2470,22 @@ void BaseRenderingContext2D::DrawTextInternal(
  }
  
  TextMetrics* BaseRenderingContext2D::measureText(const String& text) {
@@ -529,7 +530,7 @@ diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_c
 diff --git a/third_party/blink/renderer/platform/BUILD.gn b/third_party/blink/renderer/platform/BUILD.gn
 --- a/third_party/blink/renderer/platform/BUILD.gn
 +++ b/third_party/blink/renderer/platform/BUILD.gn
-@@ -1812,7 +1812,9 @@ component("platform") {
+@@ -1836,7 +1836,9 @@ component("platform") {
      "//third_party/blink/renderer:non_test_config",
    ]
  
@@ -540,18 +541,18 @@ diff --git a/third_party/blink/renderer/platform/BUILD.gn b/third_party/blink/re
  
    allow_circular_includes_from = [
      ":character_property_data",
-@@ -1899,6 +1901,7 @@ component("platform") {
+@@ -1924,6 +1926,7 @@ component("platform") {
      "//third_party/blink/public/strings",
      "//third_party/blink/renderer/platform/wtf",
      "//third_party/ced",
 +    "//third_party/ungoogled:switches",
      "//third_party/emoji-segmenter",
-     "//third_party/harfbuzz",
      "//third_party/highway:libhwy",
+     "//third_party/icu",
 diff --git a/third_party/blink/renderer/platform/exported/web_runtime_features.cc b/third_party/blink/renderer/platform/exported/web_runtime_features.cc
 --- a/third_party/blink/renderer/platform/exported/web_runtime_features.cc
 +++ b/third_party/blink/renderer/platform/exported/web_runtime_features.cc
-@@ -127,4 +127,16 @@ ScopedDisallowMojoJsForTesting::~ScopedDisallowMojoJsForTesting() {
+@@ -142,4 +142,16 @@ ScopedDisallowMojoJsForTesting::~ScopedDisallowMojoJsForTesting() {
                                                           mojo_js_test_enabled_);
  }
  
@@ -581,8 +582,8 @@ diff --git a/third_party/blink/renderer/platform/graphics/image_data_buffer.cc b
 +#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
  #include "third_party/blink/renderer/platform/wtf/text/base64.h"
  #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
- #include "third_party/skia/include/core/SkImage.h"
-@@ -156,6 +158,11 @@ String ImageDataBuffer::ToDataURL(const ImageEncodingMimeType mime_type,
+ #include "third_party/skia/include/core/SkData.h"
+@@ -159,6 +161,11 @@ String ImageDataBuffer::ToDataURL(const ImageEncodingMimeType mime_type,
                                    const double& quality) const {
    DCHECK(is_valid_);
    Vector<unsigned char> result;
@@ -605,8 +606,8 @@ diff --git a/third_party/blink/renderer/platform/graphics/static_bitmap_image.cc
 +#include "base/rand_util.h"
  #include "base/numerics/checked_math.h"
  #include "gpu/command_buffer/client/gles2_interface.h"
- #include "third_party/blink/renderer/platform/graphics/accelerated_static_bitmap_image.h"
-@@ -19,6 +21,9 @@
+ #include "skia/ext/skia_utils_base.h"
+@@ -20,6 +22,9 @@
  #include "ui/gfx/geometry/skia_conversions.h"
  #include "v8/include/v8.h"
  
@@ -616,7 +617,7 @@ diff --git a/third_party/blink/renderer/platform/graphics/static_bitmap_image.cc
  namespace blink {
  
  scoped_refptr<StaticBitmapImage> StaticBitmapImage::Create(
-@@ -116,4 +121,153 @@ void StaticBitmapImage::DrawHelper(cc::PaintCanvas* canvas,
+@@ -117,4 +122,153 @@ void StaticBitmapImage::DrawHelper(cc::PaintCanvas* canvas,
                          ToSkiaRectConstraint(draw_options.clamping_mode));
  }
  
@@ -785,7 +786,7 @@ diff --git a/third_party/blink/renderer/platform/graphics/static_bitmap_image.h 
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -4797,6 +4797,15 @@
+@@ -5056,6 +5056,15 @@
        status: {"Mac": "test", "default": "stable"},
        base_feature: "none",
      },

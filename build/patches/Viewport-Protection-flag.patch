@@ -287,22 +287,15 @@ diff --git a/third_party/blink/public/common/widget/device_emulation_params.h b/
 diff --git a/third_party/blink/renderer/core/css/css_properties.json5 b/third_party/blink/renderer/core/css/css_properties.json5
 --- a/third_party/blink/renderer/core/css/css_properties.json5
 +++ b/third_party/blink/renderer/core/css/css_properties.json5
-@@ -4838,6 +4838,7 @@
-     },
-     {
-       name: "opacity",
-+      computed_style_custom_functions: ["setter", "getter"],
-       property_methods: ["CSSValueFromComputedStyleInternal"],
-       parse_helper: "ConsumeAlphaValue",
-       interpolable: true,
-@@ -4847,7 +4848,6 @@
-       field_template: "primitive",
+@@ -4877,7 +4877,7 @@
        default_value: "1.0",
        type_name: "float",
+       converter: "ConvertOpacity",
 -      computed_style_custom_functions: ["setter"],
-       typedom_types: ["Number", "Percentage"],
-       valid_for_first_letter: true,
-       valid_for_first_line: true,
++      computed_style_custom_functions: ["setter", "getter"],
+       runtime_enabled_keywords: {
+         CSSCustomHighlightExtensions: ["auto"],
+       },
 diff --git a/third_party/blink/renderer/core/css/media_values.cc b/third_party/blink/renderer/core/css/media_values.cc
 --- a/third_party/blink/renderer/core/css/media_values.cc
 +++ b/third_party/blink/renderer/core/css/media_values.cc
@@ -325,7 +318,7 @@ diff --git a/third_party/blink/renderer/core/css/media_values.cc b/third_party/b
 diff --git a/third_party/blink/renderer/core/css/resolver/style_resolver.cc b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
 --- a/third_party/blink/renderer/core/css/resolver/style_resolver.cc
 +++ b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
-@@ -2617,7 +2617,12 @@ ComputedStyleBuilder StyleResolver::InitialStyleBuilderForElement() const {
+@@ -2648,7 +2648,12 @@ ComputedStyleBuilder StyleResolver::InitialStyleBuilderForElement() const {
    ComputedStyleBuilder builder = CreateComputedStyleBuilder();
    builder.SetRtlOrdering(GetDocument().VisuallyOrdered() ? EOrder::kVisual
                                                           : EOrder::kLogical);
@@ -411,19 +404,19 @@ diff --git a/third_party/blink/renderer/core/events/pointer_event.h b/third_part
 diff --git a/third_party/blink/renderer/core/exported/web_view_impl.cc b/third_party/blink/renderer/core/exported/web_view_impl.cc
 --- a/third_party/blink/renderer/core/exported/web_view_impl.cc
 +++ b/third_party/blink/renderer/core/exported/web_view_impl.cc
-@@ -1122,7 +1122,7 @@ WebPagePopupImpl* WebViewImpl::OpenPagePopup(PagePopupClient* client) {
-   page_popup_ = WebPagePopupImpl::Create(
+@@ -1161,7 +1161,7 @@ WebPagePopupImpl* WebViewImpl::OpenPagePopup(PagePopupClient* client) {
+   scoped_refptr<WebPagePopupImpl> popup = WebPagePopupImpl::Create(
        std::move(popup_widget_host), std::move(widget_host),
        std::move(widget_receiver), this, agent_group_scheduler,
--      opener_widget->GetOriginalScreenInfos(), client);
-+      opener_widget->GetScreenInfos(), client);
-   EnablePopupMouseWheelEventListener(web_opener_frame->LocalRoot());
-   return page_popup_.get();
- }
+-      opener_widget->GetOriginalScreenInfos(), client, owner_client_rect);
++      opener_widget->GetScreenInfos(), client, owner_client_rect);
+   if (!popup) {
+     return nullptr;
+   }
 diff --git a/third_party/blink/renderer/core/frame/local_dom_window.cc b/third_party/blink/renderer/core/frame/local_dom_window.cc
 --- a/third_party/blink/renderer/core/frame/local_dom_window.cc
 +++ b/third_party/blink/renderer/core/frame/local_dom_window.cc
-@@ -1704,6 +1704,13 @@ int LocalDOMWindow::outerHeight() const {
+@@ -1698,6 +1698,13 @@ int LocalDOMWindow::outerHeight() const {
      return innerHeight();
    }
  
@@ -437,7 +430,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_dom_window.cc b/third_p
    Page* page = frame->GetPage();
    if (!page) {
      return 0;
-@@ -1736,6 +1743,13 @@ int LocalDOMWindow::outerWidth() const {
+@@ -1730,6 +1737,13 @@ int LocalDOMWindow::outerWidth() const {
      return innerWidth();
    }
  
@@ -451,7 +444,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_dom_window.cc b/third_p
    Page* page = frame->GetPage();
    if (!page) {
      return 0;
-@@ -1959,11 +1973,20 @@ CSSStyleDeclaration* LocalDOMWindow::getComputedStyle(
+@@ -1953,11 +1967,20 @@ CSSStyleDeclaration* LocalDOMWindow::getComputedStyle(
  }
  
  double LocalDOMWindow::devicePixelRatio() const {
@@ -474,7 +467,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_dom_window.cc b/third_p
  }
  
  ScriptPromise<ScrollResult> LocalDOMWindow::scrollBy(ScriptState* script_state,
-@@ -2561,6 +2584,24 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
+@@ -2555,6 +2578,24 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
      result.frame->Navigate(frame_request, WebFrameLoadType::kStandard);
    }
  
@@ -499,7 +492,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_dom_window.cc b/third_p
    // TODO(japhet): window-open-noopener.html?_top and several tests in
    // html/browsers/windows/browsing-context-names/ appear to require that
    // the special case target names (_top, _parent, _self) ignore opener
-@@ -2615,6 +2656,15 @@ DOMWindow* LocalDOMWindow::openPictureInPictureWindow(
+@@ -2609,6 +2650,15 @@ DOMWindow* LocalDOMWindow::openPictureInPictureWindow(
    DCHECK(result.new_window);
  
    result.frame->Navigate(frame_request, WebFrameLoadType::kStandard);
@@ -518,7 +511,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_dom_window.cc b/third_p
 diff --git a/third_party/blink/renderer/core/frame/local_frame.cc b/third_party/blink/renderer/core/frame/local_frame.cc
 --- a/third_party/blink/renderer/core/frame/local_frame.cc
 +++ b/third_party/blink/renderer/core/frame/local_frame.cc
-@@ -1742,6 +1742,10 @@ void LocalFrame::RestoreScrollOffsets() {
+@@ -1760,6 +1760,10 @@ void LocalFrame::RestoreScrollOffsets() {
    saved_scroll_offsets_ = nullptr;
  }
  
@@ -529,7 +522,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_frame.cc b/third_party/
  void LocalFrame::SetLayoutZoomFactor(float factor) {
    SetZoomFactors(factor, text_zoom_factor_, css_zoom_factor_);
  }
-@@ -1928,13 +1932,16 @@ mojom::blink::DevicePostureType LocalFrame::GetDevicePosture() {
+@@ -1946,13 +1950,16 @@ mojom::blink::DevicePostureType LocalFrame::GetDevicePosture() {
    return mojo_handler_->GetDevicePosture();
  }
  
@@ -550,7 +543,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_frame.cc b/third_party/
    return ratio;
  }
  
-@@ -3665,6 +3672,11 @@ void LocalFrame::SetScaleFactor(float scale_factor) {
+@@ -3679,6 +3686,11 @@ void LocalFrame::SetScaleFactor(float scale_factor) {
    DCHECK(!GetDocument() || !GetDocument()->Printing());
    DCHECK(IsMainFrame());
  
@@ -565,7 +558,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_frame.cc b/third_party/
 diff --git a/third_party/blink/renderer/core/frame/local_frame.h b/third_party/blink/renderer/core/frame/local_frame.h
 --- a/third_party/blink/renderer/core/frame/local_frame.h
 +++ b/third_party/blink/renderer/core/frame/local_frame.h
-@@ -454,7 +454,8 @@ class CORE_EXPORT LocalFrame final
+@@ -452,7 +452,8 @@ class CORE_EXPORT LocalFrame final
    void SetInViewSourceMode(bool = true);
  
    void SetLayoutZoomFactor(float);
@@ -575,7 +568,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_frame.h b/third_party/b
    void SetTextZoomFactor(float);
    float TextZoomFactor() const { return text_zoom_factor_; }
    void SetCssZoomFactor(float);
-@@ -463,7 +464,7 @@ class CORE_EXPORT LocalFrame final
+@@ -461,7 +462,7 @@ class CORE_EXPORT LocalFrame final
                        float text_zoom_factor,
                        float css_zoom_factor);
  
@@ -584,7 +577,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_frame.h b/third_party/b
  
    // Informs the local root's document and its local descendant subtree that a
    // media query value changed.
-@@ -1146,6 +1147,7 @@ class CORE_EXPORT LocalFrame final
+@@ -1152,6 +1153,7 @@ class CORE_EXPORT LocalFrame final
    unsigned did_run_detach_impl_ : 1 = false;
  
    float layout_zoom_factor_;
@@ -603,7 +596,7 @@ diff --git a/third_party/blink/renderer/core/frame/local_frame_mojo_handler.cc b
  #include "third_party/blink/renderer/core/frame/local_frame_client.h"
  #include "third_party/blink/renderer/core/frame/pausable_script_executor.h"
  #include "third_party/blink/renderer/core/frame/remote_frame_owner.h"
-@@ -623,7 +624,10 @@ void LocalFrameMojoHandler::NotifyVirtualKeyboardOverlayRect(
+@@ -647,7 +648,10 @@ void LocalFrameMojoHandler::NotifyVirtualKeyboardOverlayRect(
    const float window_to_viewport_factor =
        page->GetChromeClient().WindowToViewportScalar(&local_frame_root, 1.0f);
    const float zoom_factor = local_frame_root.LayoutZoomFactor();
@@ -713,7 +706,7 @@ diff --git a/third_party/blink/renderer/core/frame/screen_metrics_emulator.h b/t
 diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc b/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc
 --- a/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc
 +++ b/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc
-@@ -2208,6 +2208,15 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
+@@ -2327,6 +2327,15 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
  
      if (DeviceEmulator() && widget_base_ && !widget_base_->WillBeDestroyed()) {
        DeviceEmulator()->UpdateVisualProperties(visual_properties);
@@ -773,7 +766,7 @@ diff --git a/third_party/blink/renderer/core/input/touch.cc b/third_party/blink/
 diff --git a/third_party/blink/renderer/core/page/page.cc b/third_party/blink/renderer/core/page/page.cc
 --- a/third_party/blink/renderer/core/page/page.cc
 +++ b/third_party/blink/renderer/core/page/page.cc
-@@ -108,6 +108,13 @@
+@@ -111,6 +111,13 @@
  #include "ui/color/color_provider_utils.h"
  #include "ui/gfx/geometry/insets_conversions.h"
  
@@ -786,8 +779,8 @@ diff --git a/third_party/blink/renderer/core/page/page.cc b/third_party/blink/re
 +
  namespace blink {
  
- namespace {
-@@ -1278,7 +1285,117 @@ void Page::UpdateAcceleratedCompositingSettings() {
+ struct Page::InitialAutoplayRestrictionState final
+@@ -1295,7 +1302,117 @@ void Page::UpdateAcceleratedCompositingSettings() {
    }
  }
  
@@ -908,7 +901,7 @@ diff --git a/third_party/blink/renderer/core/page/page.cc b/third_party/blink/re
 diff --git a/third_party/blink/renderer/core/page/page.h b/third_party/blink/renderer/core/page/page.h
 --- a/third_party/blink/renderer/core/page/page.h
 +++ b/third_party/blink/renderer/core/page/page.h
-@@ -537,6 +537,11 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
+@@ -543,6 +543,11 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
    // related pages will include the new page instead of the old page, etc.
    void TakePropertiesForLocalMainFrameSwap(Page* old_page);
  
@@ -920,7 +913,7 @@ diff --git a/third_party/blink/renderer/core/page/page.h b/third_party/blink/ren
    void NotifyRelatedPagesFinalized(bool has_other_related_pages) {
      related_pages_mutation_from_previous_page_finalized_ = true;
      has_other_related_pages_during_commit_ = has_other_related_pages;
-@@ -732,6 +737,12 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
+@@ -741,6 +746,12 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
    // If true, pauses JavaScript execution until the page is activated.
    bool should_pause_javascript_execution_on_prerender_ = false;
  
@@ -936,7 +929,7 @@ diff --git a/third_party/blink/renderer/core/page/page.h b/third_party/blink/ren
 diff --git a/third_party/blink/renderer/core/style/computed_style.h b/third_party/blink/renderer/core/style/computed_style.h
 --- a/third_party/blink/renderer/core/style/computed_style.h
 +++ b/third_party/blink/renderer/core/style/computed_style.h
-@@ -2103,6 +2103,12 @@ class ComputedStyle final : public ComputedStyleBase {
+@@ -2129,6 +2129,12 @@ class ComputedStyle final : public ComputedStyleBase {
             IsRunningTranslateAnimationOnCompositor();
    }
  
