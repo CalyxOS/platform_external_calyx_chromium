@@ -35,10 +35,10 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/init/AsyncIniti
  
  import org.chromium.base.AconfigFlaggedApiDelegate;
 +import org.chromium.base.Callback;
+ import org.chromium.base.IntentUtils;
  import org.chromium.base.Log;
  import org.chromium.base.ResettersForTesting;
- import org.chromium.base.SysUtils;
-@@ -44,6 +45,7 @@ import org.chromium.chrome.browser.LaunchIntentDispatcher;
+@@ -45,6 +46,7 @@ import org.chromium.chrome.browser.LaunchIntentDispatcher;
  import org.chromium.chrome.browser.WarmupManager;
  import org.chromium.chrome.browser.base.ColdStartTracker;
  import org.chromium.chrome.browser.firstrun.FirstRunFlowSequencer;
@@ -46,7 +46,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/init/AsyncIniti
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
  import org.chromium.chrome.browser.incognito.IncognitoUtils;
  import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
-@@ -52,12 +54,15 @@ import org.chromium.chrome.browser.metrics.SimpleStartupForegroundSessionDetecto
+@@ -53,12 +55,15 @@ import org.chromium.chrome.browser.metrics.SimpleStartupForegroundSessionDetecto
  import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcher;
  import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcherImpl;
  import org.chromium.chrome.browser.multiwindow.WindowOcclusionTracker;
@@ -62,7 +62,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/init/AsyncIniti
  import org.chromium.ui.base.ActivityIntentRequestTrackerDelegate;
  import org.chromium.ui.base.ActivityWindowAndroid;
  import org.chromium.ui.base.DeviceFormFactor;
-@@ -463,6 +468,37 @@ public abstract class AsyncInitializationActivity extends ChromeBaseAppCompatAct
+@@ -471,6 +476,37 @@ public abstract class AsyncInitializationActivity extends ChromeBaseAppCompatAct
          mStartupDelayed = shouldDelayBrowserStartup();
  
          ChromeBrowserInitializer.getInstance().handlePreNativeStartupAndLoadLibraries(this);
@@ -103,7 +103,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/init/AsyncIniti
 diff --git a/components/autofill/core/common/autofill_prefs.cc b/components/autofill/core/common/autofill_prefs.cc
 --- a/components/autofill/core/common/autofill_prefs.cc
 +++ b/components/autofill/core/common/autofill_prefs.cc
-@@ -42,7 +42,7 @@ constexpr char kAutofillAiSyncedOptInStatusDeprecated[] =
+@@ -69,7 +69,7 @@ void MigrateOffersAndLoyaltyCards(PrefService* prefs) {
  void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
    // Synced prefs. Used for cross-device choices, e.g., credit card Autofill.
    registry->RegisterBooleanPref(
@@ -112,12 +112,15 @@ diff --git a/components/autofill/core/common/autofill_prefs.cc b/components/auto
        user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
    registry->RegisterIntegerPref(
        kAutofillLastVersionDeduped, 0,
-@@ -73,13 +73,13 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+@@ -100,16 +100,16 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
        kAutofillHasSeenIban, false,
        user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
    registry->RegisterBooleanPref(
 -      kAutofillCreditCardEnabled, true,
 +      kAutofillCreditCardEnabled, false,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterBooleanPref(
+       kAutofillOffersAndLoyaltyCardsEnabled, true,
        user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
    registry->RegisterBooleanPref(
 -      kAutofillPaymentCvcStorage, true,

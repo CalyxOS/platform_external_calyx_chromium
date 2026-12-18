@@ -13,46 +13,97 @@ links behave as before, and Continue still opens the app.
 
 Issue: calyxos#3377
 ---
- .../ExternalNavigationHandler.java            | 27 ++++++++++++++++---
- 1 file changed, 24 insertions(+), 3 deletions(-)
+ .../ExternalNavigationDelegateImpl.java       | 16 +++++++++++++
+ .../ExternalNavigationDelegate.java           | 11 +++++++++
+ .../ExternalNavigationHandler.java            | 23 +++++++++++++++++++
+ 3 files changed, 50 insertions(+)
 
-diff --git a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
---- a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
-+++ b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
-@@ -2975,10 +2975,31 @@ public class ExternalNavigationHandler implements ExternalNavigationHelper {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ExternalNavigationDelegateImpl.java
+@@ -214,6 +214,14 @@ public class ExternalNavigationDelegateImpl implements ExternalNavigationDelegat
+ 
+     @Override
+     public boolean askToLaunchApp(String packageName, Callback<Boolean> onUserDecision) {
++        return askToLaunchApp(packageName, onUserDecision, null);
++    }
++
++    @Override
++    public boolean askToLaunchApp(
++            String packageName,
++            Callback<Boolean> onUserDecision,
++            @Nullable Runnable onSwipedOrTimedOut) {
+         MessageDispatcher messageDispatcher = MessageDispatcherProvider.from(getWindowAndroid());
+         WebContents webContents = getWebContents();
+         if (messageDispatcher == null || webContents == null) return false;
+@@ -255,6 +263,14 @@ public class ExternalNavigationDelegateImpl implements ExternalNavigationDelegat
                                  MessageBannerProperties.ON_DISMISSED,
                                  (dismissReason) -> {
                                      if (dismissReason == DismissReason.PRIMARY_ACTION) return;
--                                    if (params.getRequiredAsyncActionTakenCallback() != null) {
--                                        params.getRequiredAsyncActionTakenCallback()
--                                                .onResult(AsyncActionTakenParams.forNoAction());
-+                                    var callback = params.getRequiredAsyncActionTakenCallback();
-+                                    if (callback == null) return;
-+                                    // CalyxOS: if the user swipes the message away or lets it time
-+                                    // out, load the link in the browser instead of doing nothing
-+                                    // (calyxos#3377).
-+                                    if (dismissReason == DismissReason.GESTURE
-+                                            || dismissReason == DismissReason.TIMER) {
-+                                        GURL url = params.getUrl();
-+                                        GURL target = null;
-+                                        if (UrlUtilities.isAcceptedScheme(url)) {
-+                                            target = url;
-+                                        } else if (!browserFallbackUrl.isEmpty()) {
-+                                            target = browserFallbackUrl;
-+                                        }
-+                                        if (target != null) {
-+                                            if (params.getRedirectHandler().isOnNavigation()) {
-+                                                params.getRedirectHandler()
-+                                                        .setShouldNotOverrideUrlLoadingOnCurrentRedirectChain();
-+                                            }
-+                                            callback.onResult(
-+                                                    AsyncActionTakenParams.forNavigate(target, params));
-+                                            return;
-+                                        }
-                                     }
-+                                    callback.onResult(AsyncActionTakenParams.forNoAction());
++                                    // CalyxOS: swiping the message away or letting it time out
++                                    // loads the link in the browser (calyxos#3377).
++                                    if (onSwipedOrTimedOut != null
++                                            && (dismissReason == DismissReason.GESTURE
++                                                    || dismissReason == DismissReason.TIMER)) {
++                                        onSwipedOrTimedOut.run();
++                                        return;
++                                    }
+                                     onUserDecision.onResult(false);
                                  })
                          .build();
-         messageDispatcher.enqueueMessage(message, webContents, MessageScopeType.NAVIGATION, false);
+diff --git a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationDelegate.java b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationDelegate.java
+--- a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationDelegate.java
++++ b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationDelegate.java
+@@ -131,6 +131,17 @@ public interface ExternalNavigationDelegate {
+         return false;
+     }
+ 
++    /**
++     * Same as {@link #askToLaunchApp(String, Callback)}, but if the user swipes the message away
++     * or it times out, {@code onSwipedOrTimedOut} is run instead of reporting false.
++     */
++    default boolean askToLaunchApp(
++            String packageName,
++            Callback<Boolean> onUserDecision,
++            @Nullable Runnable onSwipedOrTimedOut) {
++        return askToLaunchApp(packageName, onUserDecision);
++    }
++
+     /**
+      * @param resolveInfoSupplier The resolveInfos to check.
+      * @return Whether the Intent points to an app that we trust and that launched this app.
+diff --git a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
+--- a/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
++++ b/components/external_intents/android/java/src/org/chromium/components/external_intents/ExternalNavigationHandler.java
+@@ -2933,6 +2933,29 @@ public class ExternalNavigationHandler implements ExternalNavigationHelper {
+                             } else if (callback != null) {
+                                 callback.onResult(AsyncActionTakenParams.forNoAction());
+                             }
++                        },
++                        () -> {
++                            // CalyxOS: if the user swipes the message away or lets it time
++                            // out, load the link in the browser instead of doing nothing
++                            // (calyxos#3377).
++                            var callback = params.getRequiredAsyncActionTakenCallback();
++                            if (callback == null) return;
++                            GURL url = params.getUrl();
++                            GURL target = null;
++                            if (UrlUtilities.isAcceptedScheme(url)) {
++                                target = url;
++                            } else if (!browserFallbackUrl.isEmpty()) {
++                                target = browserFallbackUrl;
++                            }
++                            if (target == null) {
++                                callback.onResult(AsyncActionTakenParams.forNoAction());
++                                return;
++                            }
++                            if (params.getRedirectHandler().isOnNavigation()) {
++                                params.getRedirectHandler()
++                                        .setShouldNotOverrideUrlLoadingOnCurrentRedirectChain();
++                            }
++                            callback.onResult(AsyncActionTakenParams.forNavigate(target, params));
+                         });
+         if (!isAskingUser) {
+             if (debug()) Log.i(TAG, "Can't ask the user to launch the app.");
 -- 
 

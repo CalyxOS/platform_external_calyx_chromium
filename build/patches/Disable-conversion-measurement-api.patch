@@ -15,7 +15,7 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
  chrome/android/java/AndroidManifest.xml       |  4 ----
  .../ChromeSiteSettingsDelegate.java           |  2 ++
  .../privacy_page/privacy_page_index.html      |  9 -------
- chrome/browser/resources/settings/route.ts    |  2 +-
+ chrome/browser/resources/settings/route.ts    |  4 ++--
  .../site_settings/site_settings_page.ts       |  1 +
  components/attribution_reporting/features.cc  |  1 +
  .../core/browser/content_settings_registry.cc |  2 +-
@@ -27,14 +27,14 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
  services/network/network_context.cc           | 24 ++++---------------
  .../platform/runtime_enabled_features.json5   |  4 ++--
  ui/events/android/motion_event_android.cc     |  8 +++++--
- 16 files changed, 31 insertions(+), 44 deletions(-)
+ 16 files changed, 32 insertions(+), 45 deletions(-)
  create mode 100644 cromite_flags/services/network/public/cpp/features_cc/Disable-conversion-measurement-api.inc
  create mode 100644 cromite_flags/third_party/blink/common/features_cc/Disable-conversion-measurement-api.inc
 
 diff --git a/android_webview/tools/system_webview_shell/apk/AndroidManifest.xml b/android_webview/tools/system_webview_shell/apk/AndroidManifest.xml
 --- a/android_webview/tools/system_webview_shell/apk/AndroidManifest.xml
 +++ b/android_webview/tools/system_webview_shell/apk/AndroidManifest.xml
-@@ -200,9 +200,6 @@
+@@ -208,9 +208,6 @@
              android:exported="true">
          </activity>
  
@@ -68,7 +68,7 @@ diff --git a/chrome/android/java/AndroidManifest.xml b/chrome/android/java/Andro
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/site_settings/ChromeSiteSettingsDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/site_settings/ChromeSiteSettingsDelegate.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/site_settings/ChromeSiteSettingsDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/site_settings/ChromeSiteSettingsDelegate.java
-@@ -141,6 +141,8 @@ public class ChromeSiteSettingsDelegate implements SiteSettingsDelegate {
+@@ -138,6 +138,8 @@ public class ChromeSiteSettingsDelegate implements SiteSettingsDelegate {
                  // not great to dynamically remove the preference in this way.
              case SiteSettingsCategory.Type.ADS:
                  return SiteSettingsCategory.adsCategoryEnabled();
@@ -99,15 +99,17 @@ diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page_index.h
 diff --git a/chrome/browser/resources/settings/route.ts b/chrome/browser/resources/settings/route.ts
 --- a/chrome/browser/resources/settings/route.ts
 +++ b/chrome/browser/resources/settings/route.ts
-@@ -73,7 +73,7 @@ function addPrivacyChildRoutes(r: Partial<SettingsRoutes>) {
-     r.SITE_SETTINGS_WEB_PRINTING = r.SITE_SETTINGS.createChild('webPrinting');
+@@ -87,8 +87,8 @@ function addPrivacyChildRoutes(r: Partial<SettingsRoutes>) {
+         r.SITE_SETTINGS.createChild('webPrinting', 'settings:print');
    }
    // </if>
--  r.SITE_SETTINGS_AUTO_VERIFY = r.SITE_SETTINGS.createChild('autoVerify');
-+  // r.SITE_SETTINGS_AUTO_VERIFY = r.SITE_SETTINGS.createChild('autoVerify');
+-  r.SITE_SETTINGS_AUTO_VERIFY =
+-      r.SITE_SETTINGS.createChild('autoVerify', 'privacy20:person-check');
++  // r.SITE_SETTINGS_AUTO_VERIFY =
++      // r.SITE_SETTINGS.createChild('autoVerify', 'privacy20:person-check');
    r.SITE_SETTINGS_BACKGROUND_SYNC =
-       r.SITE_SETTINGS.createChild('backgroundSync');
-   r.SITE_SETTINGS_CAMERA = r.SITE_SETTINGS.createChild('camera');
+       r.SITE_SETTINGS.createChild('backgroundSync', 'cr:sync');
+   r.SITE_SETTINGS_CAMERA = r.SITE_SETTINGS.createChild('camera', 'cr:videocam');
 diff --git a/chrome/browser/resources/settings/site_settings/site_settings_page.ts b/chrome/browser/resources/settings/site_settings/site_settings_page.ts
 --- a/chrome/browser/resources/settings/site_settings/site_settings_page.ts
 +++ b/chrome/browser/resources/settings/site_settings/site_settings_page.ts
@@ -131,7 +133,7 @@ diff --git a/components/attribution_reporting/features.cc b/components/attributi
 diff --git a/components/content_settings/core/browser/content_settings_registry.cc b/components/content_settings/core/browser/content_settings_registry.cc
 --- a/components/content_settings/core/browser/content_settings_registry.cc
 +++ b/components/content_settings/core/browser/content_settings_registry.cc
-@@ -619,7 +619,7 @@ void ContentSettingsRegistry::Init() {
+@@ -633,7 +633,7 @@ void ContentSettingsRegistry::Init() {
             ContentSettingsInfo::INHERIT_IN_INCOGNITO,
             PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_ORIGINS_ONLY);
  
@@ -152,7 +154,7 @@ diff --git a/components/embedder_support/origin_trials/features.cc b/components/
 diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
 --- a/content/browser/renderer_host/render_frame_host_impl.cc
 +++ b/content/browser/renderer_host/render_frame_host_impl.cc
-@@ -15805,6 +15805,16 @@ void RenderFrameHostImpl::BindTrustTokenQueryAnswerer(
+@@ -15840,6 +15840,16 @@ void RenderFrameHostImpl::BindTrustTokenQueryAnswerer(
      return;
    }
  
@@ -172,7 +174,7 @@ diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/b
 diff --git a/content/public/android/BUILD.gn b/content/public/android/BUILD.gn
 --- a/content/public/android/BUILD.gn
 +++ b/content/public/android/BUILD.gn
-@@ -214,8 +214,6 @@ android_library("content_full_java") {
+@@ -217,8 +217,6 @@ android_library("content_full_java") {
      "//third_party/androidx:androidx_appcompat_appcompat_resources_java",
      "//third_party/androidx:androidx_collection_collection_java",
      "//third_party/androidx:androidx_core_core_java",
@@ -196,7 +198,7 @@ new file mode 100644
 diff --git a/services/network/network_context.cc b/services/network/network_context.cc
 --- a/services/network/network_context.cc
 +++ b/services/network/network_context.cc
-@@ -1539,6 +1539,10 @@ void NetworkContext::ClearTrustTokenData(mojom::ClearDataFilterPtr filter,
+@@ -1572,6 +1572,10 @@ void NetworkContext::ClearTrustTokenData(mojom::ClearDataFilterPtr filter,
  
  void NetworkContext::ClearTrustTokenSessionOnlyData(
      ClearTrustTokenSessionOnlyDataCallback callback) {
@@ -207,7 +209,7 @@ diff --git a/services/network/network_context.cc b/services/network/network_cont
    // Only called when Private State Tokens is enabled, i.e.,
    // `trust_token_store_` is non-null.
    DCHECK(trust_token_store_);
-@@ -3416,26 +3420,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
+@@ -3510,26 +3514,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
      builder.set_network_quality_estimator(
          network_service_->network_quality_estimator());
    }
@@ -237,7 +239,7 @@ diff --git a/services/network/network_context.cc b/services/network/network_cont
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -5362,8 +5362,8 @@
+@@ -5667,8 +5667,8 @@
        base_feature: "none",
      },
      {
