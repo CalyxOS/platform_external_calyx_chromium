@@ -39,7 +39,7 @@ Change-Id: I09c0504269c659e0f125dfa982148b705cd6528b
  chrome/common/pref_names.h                    |   5 +
  .../strings/android/site_settings.grdp        |   3 +
  components/component_updater/BUILD.gn         |   8 +
- .../adblock_updater_service.cc                | 281 ++++++++++++++++++
+ .../adblock_updater_service.cc                | 280 ++++++++++++++++++
  .../adblock_updater_service.h                 | 103 +++++++
  .../download_filters_task.cc                  | 250 ++++++++++++++++
  .../component_updater/download_filters_task.h | 129 ++++++++
@@ -52,7 +52,7 @@ Change-Id: I09c0504269c659e0f125dfa982148b705cd6528b
  .../browser/subresource_filter_features.cc    | 112 +------
  .../core/browser/verified_ruleset_dealer.cc   |   4 +
  .../core/common/indexed_ruleset.cc            |   5 +-
- 38 files changed, 1267 insertions(+), 123 deletions(-)
+ 38 files changed, 1266 insertions(+), 123 deletions(-)
  create mode 100644 chrome/android/java/res/layout/adblock_editor.xml
  create mode 100644 chrome/android/java/res/xml/adblock_preferences.xml
  create mode 100644 chrome/android/java/src/org/chromium/chrome/browser/settings/AdBlockEditor.java
@@ -67,15 +67,15 @@ Change-Id: I09c0504269c659e0f125dfa982148b705cd6528b
 diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
 --- a/chrome/android/chrome_java_resources.gni
 +++ b/chrome/android/chrome_java_resources.gni
-@@ -430,6 +430,7 @@ chrome_java_resources = [
+@@ -419,6 +419,7 @@ chrome_java_resources = [
    "java/res/layout/account_management_account_row.xml",
    "java/res/layout/account_management_account_row_with_ai_tier_ring.xml",
    "java/res/layout/auto_pip_permission_dialog.xml",
 +  "java/res/layout/adblock_editor.xml",
    "java/res/layout/auto_sign_in_first_run_dialog.xml",
    "java/res/layout/autofill_ai_loading_dialog.xml",
-   "java/res/layout/autofill_anchored_dialog_view.xml",
-@@ -661,6 +662,7 @@ chrome_java_resources = [
+   "java/res/layout/autofill_billing_address_dropdown.xml",
+@@ -636,6 +637,7 @@ chrome_java_resources = [
    "java/res/xml/ad_services_config.xml",
    "java/res/xml/appearance_preferences.xml",
    "java/res/xml/bookmark_bar_preferences.xml",
@@ -86,7 +86,7 @@ diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_ja
 diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
 --- a/chrome/android/chrome_java_sources.gni
 +++ b/chrome/android/chrome_java_sources.gni
-@@ -999,6 +999,8 @@ chrome_java_sources = [
+@@ -975,6 +975,8 @@ chrome_java_sources = [
    "java/src/org/chromium/chrome/browser/permissions/PermissionBlockedDialog.java",
    "java/src/org/chromium/chrome/browser/permissions/PermissionUpdateRequester.java",
    "java/src/org/chromium/chrome/browser/photo_picker/DecoderServiceImpl.java",
@@ -242,7 +242,7 @@ new file mode 100644
 diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
 --- a/chrome/android/java/res/xml/main_preferences.xml
 +++ b/chrome/android/java/res/xml/main_preferences.xml
-@@ -75,6 +75,11 @@ found in the LICENSE file.
+@@ -77,6 +77,11 @@ found in the LICENSE file.
          android:key="homepage"
          android:order="20"
          android:title="@string/options_homepage_title"/>
@@ -416,7 +416,7 @@ new file mode 100644
 diff --git a/chrome/app/generated_resources.grd b/chrome/app/generated_resources.grd
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
-@@ -16456,6 +16456,16 @@ Please help our engineers fix this problem. Tell us what happened right before y
+@@ -16200,6 +16200,16 @@ Please help our engineers fix this problem. Tell us what happened right before y
  
      <!-- Font Access chooser -->
  
@@ -445,7 +445,7 @@ diff --git a/chrome/browser/after_startup_task_utils.cc b/chrome/browser/after_s
  using content::BrowserThread;
  
  namespace {
-@@ -146,6 +148,8 @@ void SetBrowserStartupIsComplete(StartupIsCompleteReason reason) {
+@@ -144,6 +146,8 @@ void SetBrowserStartupIsComplete(StartupIsCompleteReason reason) {
    }
    GetAfterStartupTasks().clear();
    GetAfterStartupTasks().shrink_to_fit();
@@ -487,7 +487,7 @@ diff --git a/chrome/browser/browser_process.h b/chrome/browser/browser_process.h
 diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_process_impl.cc
 --- a/chrome/browser/browser_process_impl.cc
 +++ b/chrome/browser/browser_process_impl.cc
-@@ -1531,6 +1531,34 @@ BrowserProcessImpl::component_updater() {
+@@ -1534,6 +1534,34 @@ BrowserProcessImpl::component_updater() {
    return component_updater_.get();
  }
  
@@ -525,7 +525,7 @@ diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_pro
 diff --git a/chrome/browser/browser_process_impl.h b/chrome/browser/browser_process_impl.h
 --- a/chrome/browser/browser_process_impl.h
 +++ b/chrome/browser/browser_process_impl.h
-@@ -228,6 +228,7 @@ class BrowserProcessImpl : public BrowserProcess,
+@@ -227,6 +227,7 @@ class BrowserProcessImpl : public BrowserProcess,
    activity_reporter::ActivityReporter* activity_reporter() override;
  #endif  // !BUILDFLAG(IS_CHROMEOS)
    component_updater::ComponentUpdateService* component_updater() override;
@@ -533,7 +533,7 @@ diff --git a/chrome/browser/browser_process_impl.h b/chrome/browser/browser_proc
  #if BUILDFLAG(IS_CHROMEOS)
    MediaFileSystemRegistry* media_file_system_registry() override;
  #endif
-@@ -469,6 +470,7 @@ class BrowserProcessImpl : public BrowserProcess,
+@@ -463,6 +464,7 @@ class BrowserProcessImpl : public BrowserProcess,
    // to concerns over integrity of data shared between profiles,
    // but some users of component updater only install per-user.
    std::unique_ptr<component_updater::ComponentUpdateService> component_updater_;
@@ -544,7 +544,7 @@ diff --git a/chrome/browser/browser_process_impl.h b/chrome/browser/browser_proc
 diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
 --- a/chrome/browser/chrome_browser_main.cc
 +++ b/chrome/browser/chrome_browser_main.cc
-@@ -513,6 +513,9 @@ StartupProfileInfo CreateInitialProfile(
+@@ -500,6 +500,9 @@ StartupProfileInfo CreateInitialProfile(
    // missing code in the above test.
    CHECK(profile_info.profile) << "Cannot get default profile.";
  
@@ -658,7 +658,7 @@ new file mode 100755
 diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/browser/net/system_network_context_manager.cc
 --- a/chrome/browser/net/system_network_context_manager.cc
 +++ b/chrome/browser/net/system_network_context_manager.cc
-@@ -740,6 +740,10 @@ void SystemNetworkContextManager::RegisterPrefs(PrefRegistrySimple* registry) {
+@@ -749,6 +749,10 @@ void SystemNetworkContextManager::RegisterPrefs(PrefRegistrySimple* registry) {
    DefaultDnsOverHttpsConfigSource::RegisterPrefs(registry);
    NetworkProcessLaunchWatcher::RegisterPrefs(registry);
  
@@ -672,19 +672,19 @@ diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/brows
 diff --git a/chrome/browser/sessions/session_restore_android.cc b/chrome/browser/sessions/session_restore_android.cc
 --- a/chrome/browser/sessions/session_restore_android.cc
 +++ b/chrome/browser/sessions/session_restore_android.cc
-@@ -91,7 +91,7 @@ content::WebContents* SessionRestore::RestoreForeignSessionTab(
-     // This will never be a bulk session restore so we can select the tab here.
-     tab_model->CreateTab(current_tab, std::move(new_web_contents),
-                          TabModel::kInvalidIndex,
--                         TabModel::TabLaunchType::FROM_RECENT_TABS_FOREGROUND,
-+                         TabModel::TabLaunchType::FROM_LINK,
-                          /*should_pin=*/false);
-     tab_model->CloseTab(current_tab->GetHandle());
-     return raw_new_web_contents;
+@@ -93,7 +93,7 @@ content::WebContents* SessionRestore::RestoreForeignSessionTab(
+     // tab and report the failure.
+     if (!tab_model->CreateTab(
+             current_tab, std::move(new_web_contents), TabModel::kInvalidIndex,
+-            TabModel::TabLaunchType::FROM_RECENT_TABS_FOREGROUND,
++            TabModel::TabLaunchType::FROM_LINK,
+             /*should_pin=*/false)) {
+       return nullptr;
+     }
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -246,6 +246,20 @@ CHAR_LIMIT guidelines:
+@@ -273,6 +273,20 @@ CHAR_LIMIT guidelines:
          Delete
        </message>
  
@@ -708,7 +708,7 @@ diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chro
 diff --git a/chrome/browser/ui/android/tab_model/android_live_tab_context.cc b/chrome/browser/ui/android/tab_model/android_live_tab_context.cc
 --- a/chrome/browser/ui/android/tab_model/android_live_tab_context.cc
 +++ b/chrome/browser/ui/android/tab_model/android_live_tab_context.cc
-@@ -251,11 +251,7 @@ sessions::LiveTab* AndroidLiveTabContext::AddRestoredTab(
+@@ -253,11 +253,7 @@ sessions::LiveTab* AndroidLiveTabContext::AddRestoredTab(
    // count when the disposition is not `UNKNOWN`. We want to restore the tab to
    // its original index, so we use `tab.tabstrip_index` instead. The tab model
    // will handle the case where the index is out of bounds.
@@ -718,28 +718,28 @@ diff --git a/chrome/browser/ui/android/tab_model/android_live_tab_context.cc b/c
 -          ? TabModel::TabLaunchType::FROM_RECENT_TABS_FOREGROUND
 -          : TabModel::TabLaunchType::FROM_RECENT_TABS;
 +  TabModel::TabLaunchType type = TabModel::TabLaunchType::FROM_LINK;
-   tab_model_->CreateTab(nullptr, std::move(web_contents), tab.tabstrip_index,
-                         type, tab.pinned);
+   tabs::TabInterface* created_tab = tab_model_->CreateTab(
+       nullptr, std::move(web_contents), tab.tabstrip_index, type, tab.pinned);
    // Don't load the tab yet. This prevents a renderer from starting which keeps
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -2097,6 +2097,11 @@ static_assert(std::string_view(kAudioCaptureAllowed) ==
- inline constexpr char kAudioCaptureAllowedUrls[] =
-     "hardware.audio_capture_allowed_urls";
+@@ -3166,6 +3166,11 @@ inline constexpr char kCpuPerformanceTierOverride[] =
+ // Value indicating that the CPU performance tier has not been overridden.
+ inline constexpr int kCpuPerformanceTierOverrideNone = -1;
  
 +// Holds the URL to an indexed subresource filters file.
 +inline constexpr char kAdBlockFiltersURL[] = "adblock.filters_url";
 +
 +inline constexpr char kAdBlockEnabled[] = "adblock.enabled";
 +
- // A pref holding the value of the policy used to explicitly allow or deny
- // access to video capture devices.  When enabled or not set, the user is
- // prompted for device access.  When disabled, access to video capture devices
+ }  // namespace prefs
+ 
+ #endif  // CHROME_COMMON_PREF_NAMES_H_
 diff --git a/components/browser_ui/strings/android/site_settings.grdp b/components/browser_ui/strings/android/site_settings.grdp
 --- a/components/browser_ui/strings/android/site_settings.grdp
 +++ b/components/browser_ui/strings/android/site_settings.grdp
-@@ -421,6 +421,9 @@
+@@ -418,6 +418,9 @@
    <message name="IDS_INTRUSIVE_ADS_INFORMATION" desc="The extra information at the top of the Site Details page when the site tends to show intrusive ads">
      This site shows intrusive or misleading ads
    </message>
@@ -781,7 +781,7 @@ diff --git a/components/component_updater/adblock_updater_service.cc b/component
 new file mode 100644
 --- /dev/null
 +++ b/components/component_updater/adblock_updater_service.cc
-@@ -0,0 +1,281 @@
+@@ -0,0 +1,280 @@
 +/*
 +    This file is part of Bromite.
 +
@@ -878,11 +878,10 @@ new file mode 100644
 +      base::Seconds(initial_check_delay),
 +      base::Seconds(next_check_delay),
 +      base::BindRepeating(&AdBlockUpdaterService::OnDemandScheduledUpdate,
-+                 base::Unretained(this)), base::DoNothing());
++                 base::Unretained(this)));
 +}
 +
-+void AdBlockUpdaterService::OnDemandScheduledUpdate(component_updater::UpdateScheduler::OnFinishedCallback on_finished) {
-+  //TODO: call on_finished
++void AdBlockUpdaterService::OnDemandScheduledUpdate() {
 +  OnDemandUpdateAsNeeded(false, Callback());
 +}
 +
@@ -1148,7 +1147,7 @@ new file mode 100644
 +
 + private:
 +  void NotifyObservers(Event event);
-+  void OnDemandScheduledUpdate(component_updater::UpdateScheduler::OnFinishedCallback on_finished);
++  void OnDemandScheduledUpdate();
 +  bool OnDemandUpdateAsNeeded(bool is_foreground, Callback on_finished);
 +  void OnUpdateComplete(Callback callback, scoped_refptr<DownloadFiltersTask> task, Error error);
 +
@@ -1573,7 +1572,7 @@ diff --git a/components/subresource_filter/content/browser/content_subresource_f
  #include "components/subresource_filter/content/browser/ad_tagging_utils.h"
  #include "components/subresource_filter/content/browser/content_subresource_filter_web_contents_helper.h"
  #include "components/subresource_filter/content/browser/page_load_statistics.h"
-@@ -113,6 +116,7 @@ ContentSubresourceFilterThrottleManager::
+@@ -114,6 +117,7 @@ ContentSubresourceFilterThrottleManager::
        profile_interaction_manager_(
            std::make_unique<subresource_filter::ProfileInteractionManager>(
                profile_context)),
@@ -1581,7 +1580,7 @@ diff --git a/components/subresource_filter/content/browser/content_subresource_f
        web_contents_helper_(web_contents_helper) {}
  
  ContentSubresourceFilterThrottleManager::TrackedFrame::TrackedFrame(
-@@ -681,6 +685,17 @@ ContentSubresourceFilterThrottleManager::
+@@ -689,6 +693,17 @@ ContentSubresourceFilterThrottleManager::
        throttle->NotifyPageActivationWithRuleset(EnsureRulesetHandle(),
                                                  ad_tagging_state);
      }
@@ -1602,7 +1601,7 @@ diff --git a/components/subresource_filter/content/browser/content_subresource_f
 diff --git a/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h b/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h
 --- a/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h
 +++ b/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h
-@@ -409,6 +409,8 @@ class ContentSubresourceFilterThrottleManager
+@@ -408,6 +408,8 @@ class ContentSubresourceFilterThrottleManager
  
    std::unique_ptr<ProfileInteractionManager> profile_interaction_manager_;
  

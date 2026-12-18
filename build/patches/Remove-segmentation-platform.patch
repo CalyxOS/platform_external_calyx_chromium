@@ -90,14 +90,14 @@ diff --git a/chrome/browser/segmentation_platform/chrome_browser_main_extra_part
 diff --git a/chrome/browser/ui/android/app_rating/java/src/org/chromium/chrome/browser/ui/app_rating/AppRatingPromoController.java b/chrome/browser/ui/android/app_rating/java/src/org/chromium/chrome/browser/ui/app_rating/AppRatingPromoController.java
 --- a/chrome/browser/ui/android/app_rating/java/src/org/chromium/chrome/browser/ui/app_rating/AppRatingPromoController.java
 +++ b/chrome/browser/ui/android/app_rating/java/src/org/chromium/chrome/browser/ui/app_rating/AppRatingPromoController.java
-@@ -102,6 +102,7 @@ public class AppRatingPromoController {
+@@ -129,6 +129,7 @@ public class AppRatingPromoController {
      private void checkSegmentationResult() {
          SegmentationPlatformService segmentationService =
                  SegmentationPlatformServiceFactory.getForProfile(mProfile);
 +        if (segmentationService == null) return;
  
-         // We use cached results to keep startup impact minimal.
-         PredictionOptions predictionOptions = new PredictionOptions(true);
+         // Read the cached result (refreshed in the background on a 7-day TTL) to avoid running the
+         // model at startup, and skip this launch if nothing is cached yet.
 diff --git a/chrome/browser/ui/webui/segmentation_internals/segmentation_internals_page_handler_impl.cc b/chrome/browser/ui/webui/segmentation_internals/segmentation_internals_page_handler_impl.cc
 --- a/chrome/browser/ui/webui/segmentation_internals/segmentation_internals_page_handler_impl.cc
 +++ b/chrome/browser/ui/webui/segmentation_internals/segmentation_internals_page_handler_impl.cc
@@ -143,7 +143,7 @@ diff --git a/components/segmentation_platform/internal/android/segmentation_plat
 diff --git a/components/segmentation_platform/public/features.cc b/components/segmentation_platform/public/features.cc
 --- a/components/segmentation_platform/public/features.cc
 +++ b/components/segmentation_platform/public/features.cc
-@@ -289,4 +289,7 @@ bool IsMagicStackTipsNotificationTipIosActionableEnabled() {
+@@ -271,4 +271,7 @@ bool IsMagicStackTipsNotificationTipIosActionableEnabled() {
           kMagicStackTipsNotificationTipIosActionable.Get();
  }
  

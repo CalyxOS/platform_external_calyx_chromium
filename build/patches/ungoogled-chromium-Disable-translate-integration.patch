@@ -34,7 +34,7 @@ License: GPL-3.0-only - https://spdx.org/licenses/GPL-3.0-only.html
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -3401,6 +3401,7 @@ source_set("browser") {
+@@ -3438,6 +3438,7 @@ source_set("browser") {
        "//chrome/browser/ui/webui/updater:mojo_bindings",
        "//chrome/browser/updates:impl",
        "//chrome/browser/updates:update_metrics",
@@ -45,7 +45,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/accessibility/BUILD.gn b/chrome/browser/accessibility/BUILD.gn
 --- a/chrome/browser/accessibility/BUILD.gn
 +++ b/chrome/browser/accessibility/BUILD.gn
-@@ -114,6 +114,10 @@ source_set("impl") {
+@@ -107,6 +107,10 @@ source_set("impl") {
        "//components/live_caption:live_translate",
        "//components/on_device_translation",
      ]
@@ -59,7 +59,7 @@ diff --git a/chrome/browser/accessibility/BUILD.gn b/chrome/browser/accessibilit
 diff --git a/chrome/browser/accessibility/live_caption/BUILD.gn b/chrome/browser/accessibility/live_caption/BUILD.gn
 --- a/chrome/browser/accessibility/live_caption/BUILD.gn
 +++ b/chrome/browser/accessibility/live_caption/BUILD.gn
-@@ -57,6 +57,11 @@ source_set("impl") {
+@@ -56,6 +56,11 @@ source_set("impl") {
      "//ui/accessibility",
    ]
  
@@ -71,7 +71,7 @@ diff --git a/chrome/browser/accessibility/live_caption/BUILD.gn b/chrome/browser
    if (is_chromeos) {
      deps += [
        "//chrome/browser/ash/accessibility",
-@@ -139,6 +144,9 @@ source_set("browser_tests") {
+@@ -138,6 +143,9 @@ source_set("browser_tests") {
      "//content/test:test_support",
      "//testing/gtest",
    ]
@@ -107,10 +107,10 @@ diff --git a/chrome/browser/accessibility/live_caption/live_translate_controller
 diff --git a/chrome/browser/global_features.h b/chrome/browser/global_features.h
 --- a/chrome/browser/global_features.h
 +++ b/chrome/browser/global_features.h
-@@ -381,8 +381,10 @@ class GlobalFeatures {
- #if !BUILDFLAG(IS_ANDROID)
-   std::unique_ptr<child_module::ChildModuleManager> child_module_manager_;
+@@ -388,8 +388,10 @@ class GlobalFeatures {
+ #endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
  
+ #if !BUILDFLAG(IS_ANDROID)
 +#if false  // BUILDFLAG(ENABLE_ON_DEVICE_TRANSLATION)
    std::unique_ptr<on_device_translation::OnDeviceTranslationInstaller>
        on_device_translation_installer_;
@@ -389,15 +389,15 @@ diff --git a/chrome/browser/language/android/java/src/org/chromium/chrome/browse
 diff --git a/chrome/browser/on_device_translation/BUILD.gn b/chrome/browser/on_device_translation/BUILD.gn
 --- a/chrome/browser/on_device_translation/BUILD.gn
 +++ b/chrome/browser/on_device_translation/BUILD.gn
-@@ -12,7 +12,7 @@ source_set("on_device_translation") {
-     "../component_updater/translate_kit_component_installer.h",
-     "../component_updater/translate_kit_language_pack_component_installer.cc",
-     "../component_updater/translate_kit_language_pack_component_installer.h",
+@@ -16,7 +16,7 @@ source_set("on_device_translation") {
+     "component_update_util.h",
+     "component_updater_library_source.cc",
+     "component_updater_library_source.h",
 -    "installer_impl.cc",
 +    # "installer_impl.cc",
      "installer_impl.h",
-     "service_controller_manager_factory.cc",
-     "service_controller_manager_factory.h",
+     "library_source.cc",
+     "library_source.h",
 diff --git a/chrome/browser/speech/on_device_speech_recognition_impl.cc b/chrome/browser/speech/on_device_speech_recognition_impl.cc
 --- a/chrome/browser/speech/on_device_speech_recognition_impl.cc
 +++ b/chrome/browser/speech/on_device_speech_recognition_impl.cc
@@ -433,7 +433,7 @@ diff --git a/chrome/browser/speech/on_device_speech_recognition_impl.h b/chrome/
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
 +++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
-@@ -1969,9 +1969,6 @@ Your Google account may have other forms of browsing history like searches and a
+@@ -2009,9 +2009,6 @@ Your Google account may have other forms of browsing history like searches and a
        <message name="IDS_LANGUAGES_LIST_DESCRIPTION" desc="Description on the Languages settings screen. Appears above a list of one or more languages that the user selects, to tell Chrome which languages they prefer to use to read website content.">
          Let websites know the languages you speak. They’ll show content in those languages, when possible.
        </message>
@@ -446,7 +446,7 @@ diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chro
 diff --git a/chrome/browser/ui/webui/on_device_translation_internals/BUILD.gn b/chrome/browser/ui/webui/on_device_translation_internals/BUILD.gn
 --- a/chrome/browser/ui/webui/on_device_translation_internals/BUILD.gn
 +++ b/chrome/browser/ui/webui/on_device_translation_internals/BUILD.gn
-@@ -33,5 +33,8 @@ if (is_win || is_mac || is_linux) {
+@@ -34,5 +34,8 @@ if (enable_on_device_translation && !is_chromeos) {
        "//mojo/public/cpp/bindings",
        "//ui/webui",
      ]
@@ -558,7 +558,7 @@ diff --git a/components/on_device_translation/public/mojom/BUILD.gn b/components
 diff --git a/components/translate/core/browser/translate_manager.cc b/components/translate/core/browser/translate_manager.cc
 --- a/components/translate/core/browser/translate_manager.cc
 +++ b/components/translate/core/browser/translate_manager.cc
-@@ -988,8 +988,9 @@ void TranslateManager::FilterIsTranslatePossible(
+@@ -1009,8 +1009,9 @@ void TranslateManager::FilterIsTranslatePossible(
          TriggerDecision::kDisabledOffline);
    }
  
@@ -601,7 +601,7 @@ diff --git a/components/translate/core/browser/translate_script.cc b/components/
 diff --git a/content/browser/speech/on_device_speech_recognition_engine_impl.cc b/content/browser/speech/on_device_speech_recognition_engine_impl.cc
 --- a/content/browser/speech/on_device_speech_recognition_engine_impl.cc
 +++ b/content/browser/speech/on_device_speech_recognition_engine_impl.cc
-@@ -223,6 +223,7 @@ void OnDeviceSpeechRecognitionEngine::Core::CreateModelClient(
+@@ -289,6 +289,7 @@ void OnDeviceSpeechRecognitionEngine::Core::CreateModelClient(
      return;
    }
  
@@ -609,7 +609,7 @@ diff --git a/content/browser/speech/on_device_speech_recognition_engine_impl.cc 
    model_broker_client_ = GetContentClient()->browser()->CreateModelBrokerClient(
        rfh->GetBrowserContext());
  
-@@ -239,6 +240,7 @@ void OnDeviceSpeechRecognitionEngine::Core::CreateModelClient(
+@@ -305,6 +306,7 @@ void OnDeviceSpeechRecognitionEngine::Core::CreateModelClient(
      model_broker_client_->GetSubscriber(feature).WaitForClient(base::BindOnce(
          &Core::OnModelClientAvailable, weak_factory_.GetWeakPtr()));
    }
@@ -620,7 +620,7 @@ diff --git a/content/browser/speech/on_device_speech_recognition_engine_impl.cc 
 diff --git a/content/browser/speech/on_device_speech_recognition_engine_impl.h b/content/browser/speech/on_device_speech_recognition_engine_impl.h
 --- a/content/browser/speech/on_device_speech_recognition_engine_impl.h
 +++ b/content/browser/speech/on_device_speech_recognition_engine_impl.h
-@@ -93,7 +93,9 @@ class CONTENT_EXPORT OnDeviceSpeechRecognitionEngine
+@@ -104,7 +104,9 @@ class CONTENT_EXPORT OnDeviceSpeechRecognitionEngine
  
      mojo::Remote<on_device_model::mojom::Session> session_;
      base::WeakPtr<optimization_guide::ModelClient> model_client_;
@@ -633,7 +633,7 @@ diff --git a/content/browser/speech/on_device_speech_recognition_engine_impl.h b
 diff --git a/media/base/media_switches.cc b/media/base/media_switches.cc
 --- a/media/base/media_switches.cc
 +++ b/media/base/media_switches.cc
-@@ -1903,6 +1903,7 @@ bool IsIamfAudioDecodingSupported() {
+@@ -1894,6 +1894,7 @@ bool IsIamfAudioDecodingSupported() {
  }
  
  bool IsLiveTranslateEnabled() {

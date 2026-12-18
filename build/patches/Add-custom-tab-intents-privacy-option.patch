@@ -21,11 +21,11 @@ Change-Id: I0707a6083443b02ae6432485eacba224b497b1e3
  .../IncognitoCustomTabIntentDataProvider.java | 19 ++++++++-
  .../privacy/settings/PrivacySettings.java     | 40 +++++++++++++++++++
  .../browser/flags/ChromeFeatureList.java      |  3 ++
- .../chrome/browser/tab/TabAssociatedApp.java  |  6 ++-
+ .../chrome/browser/tab/TabAssociatedApp.java  |  5 +++
  ...Add-custom-tab-intents-privacy-option.grdp | 25 ++++++++++++
  .../OriginVerifier.java                       |  5 +++
  .../add-custom-tab-intents-privacy-option.inc |  1 +
- 11 files changed, 137 insertions(+), 4 deletions(-)
+ 11 files changed, 137 insertions(+), 3 deletions(-)
  create mode 100644 chrome/browser/ui/android/strings/cromite_android_chrome_strings_grd/Add-custom-tab-intents-privacy-option.grdp
  create mode 100644 cromite_flags/chrome/browser/flags/android/chrome_feature_list_cc/add-custom-tab-intents-privacy-option.inc
 
@@ -96,7 +96,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/LaunchIntentDis
          // Since configureIntentForResizableCustomTab() might change the componenet/class
          // associated with the passed intent, it needs to be called after #setClassName(context,
          // CustomTabActivity.class.getName());
-@@ -573,6 +584,17 @@ public class LaunchIntentDispatcher {
+@@ -592,6 +603,17 @@ public class LaunchIntentDispatcher {
  
          if (Intent.ACTION_VIEW.equals(newIntent.getAction())
                  && !IntentHandler.wasIntentSenderChrome(newIntent)) {
@@ -117,7 +117,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/LaunchIntentDis
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabIntentDataProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabIntentDataProvider.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabIntentDataProvider.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabIntentDataProvider.java
-@@ -559,7 +559,9 @@ public class CustomTabIntentDataProvider extends BrowserServicesIntentDataProvid
+@@ -574,7 +574,9 @@ public class CustomTabIntentDataProvider extends BrowserServicesIntentDataProvid
              int customTabMode =
                      isValidEphemeralTabIntent(intent)
                              ? CustomTabProfileType.EPHEMERAL
@@ -131,10 +131,10 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Cust
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabsConnection.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabsConnection.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabsConnection.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabsConnection.java
-@@ -948,6 +948,7 @@ public class CustomTabsConnection {
-         PostTask.postTask(
+@@ -976,6 +976,7 @@ public class CustomTabsConnection {
                  TaskTraits.UI_DEFAULT,
                  () -> {
+                     if (!mClientManager.verifySessionCaller(session, uid)) return;
 +                    if ((true)) return; // Disable CCTPostMessageAPI
                      // Attempt to verify origin synchronously. If successful directly initialize
                      // postMessage channel for session.
@@ -142,9 +142,9 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Cust
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/IncognitoCustomTabIntentDataProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/IncognitoCustomTabIntentDataProvider.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/IncognitoCustomTabIntentDataProvider.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/IncognitoCustomTabIntentDataProvider.java
-@@ -44,6 +44,9 @@ import org.chromium.components.browser_ui.widget.TintedDrawable;
- import java.util.ArrayList;
- import java.util.List;
+@@ -39,6 +39,9 @@ import org.chromium.chrome.browser.flags.CustomTabProfileType;
+ import org.chromium.chrome.browser.util.WindowFeatures;
+ import org.chromium.components.browser_ui.widget.TintedDrawable;
  
 +import org.chromium.base.ContextUtils;
 +import org.chromium.chrome.browser.privacy.settings.PrivacySettings;
@@ -152,7 +152,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Inco
  /**
   * A model class that parses the incoming intent for incognito Custom Tabs specific customization
   * data.
-@@ -83,7 +86,11 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
+@@ -73,7 +76,11 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
          } else {
              var builder = new CustomTabIntentDataHolder.Builder();
              builder.setActivityType(ActivityType.CUSTOM_TAB);
@@ -165,7 +165,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Inco
              builder.setDisableDownload(true);
  
              var session = SessionHolder.getSessionHolderFromIntent(intent);
-@@ -140,6 +147,9 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
+@@ -145,6 +152,9 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
      }
  
      private static boolean isIntentFromThirdPartyAllowed() {
@@ -175,7 +175,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Inco
          return ChromeFeatureList.sCctIncognitoAvailableToThirdParty.isEnabled();
      }
  
-@@ -214,6 +224,10 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
+@@ -219,6 +229,10 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
      }
  
      public static boolean isValidIncognitoIntent(Intent intent, boolean recordMetrics) {
@@ -186,7 +186,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Inco
          if (!isIncognitoRequested(intent)) return false;
          var session = SessionHolder.getSessionHolderFromIntent(intent);
          if (isIntentFromThirdPartyAllowed()
-@@ -329,7 +343,8 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
+@@ -334,7 +348,8 @@ public class IncognitoCustomTabIntentDataProvider extends BrowserServicesIntentD
  
      @Override
      public @CustomTabProfileType int getCustomTabMode() {
@@ -199,7 +199,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Inco
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
-@@ -82,6 +82,13 @@ import org.chromium.ui.widget.ChromeBulletSpan;
+@@ -85,6 +85,13 @@ import org.chromium.ui.widget.ChromeBulletSpan;
  import java.util.concurrent.TimeUnit;
  import java.util.function.Consumer;
  
@@ -213,7 +213,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
  /** Fragment to keep track of the all the privacy related preferences. */
  @NullMarked
  public class PrivacySettings extends ChromeBaseSettingsFragment
-@@ -137,6 +144,9 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
+@@ -140,6 +147,9 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
                  startTag, endTag, new ChromeClickableSpan(context, onClickCallback));
      }
  
@@ -223,7 +223,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
      @Override
      public void onCreatePreferencesCromite(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
          mPageTitle.set(getString(R.string.prefs_privacy_security));
-@@ -352,6 +362,9 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
+@@ -386,6 +396,9 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
                  new SpanApplier.SpanInfo("<link2>", "</link2>", servicesLink));
      }
  
@@ -233,7 +233,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
      @Override
      public boolean onPreferenceChange(Preference preference, Object newValue) {
          String key = preference.getKey();
-@@ -365,6 +378,25 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
+@@ -399,6 +412,25 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
          } else if (PREF_PASSWORD_LEAK_DETECTION.equals(key)) {
              UserPrefs.get(getProfile())
                      .setBoolean(Pref.PASSWORD_LEAK_DETECTION_ENABLED, (boolean) newValue);
@@ -259,7 +259,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
          }
          return true;
      }
-@@ -394,6 +426,14 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
+@@ -428,6 +460,14 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
                      UserPrefs.get(getProfile()).getBoolean(Pref.CAN_MAKE_PAYMENT_ENABLED));
          }
  
@@ -277,7 +277,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -1392,6 +1392,8 @@ public abstract class ChromeFeatureList {
+@@ -1402,6 +1402,8 @@ public abstract class ChromeFeatureList {
                      MIGRATE_MANAGEMENT_TO_WEBUI_ON_MOBILE,
                      /* defaultValue= */ true,
                      /* defaultValueInTests= */ true);
@@ -286,7 +286,7 @@ diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/f
      public static final CachedFlag sMostVisitedTilesReselect =
              newCachedFlag(MOST_VISITED_TILES_RESELECT, false);
      public static final CachedFlag sMoveToFrontInLaunchIntentDispatcher =
-@@ -1700,6 +1702,7 @@ public abstract class ChromeFeatureList {
+@@ -1719,6 +1721,7 @@ public abstract class ChromeFeatureList {
                      sLockTopControlsOnLargeTabletsV2,
                      sMaliciousApkDownloadCheck,
                      sMigrateManagementToWebUIOnMobile,
@@ -297,11 +297,10 @@ diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/f
 diff --git a/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/TabAssociatedApp.java b/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/TabAssociatedApp.java
 --- a/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/TabAssociatedApp.java
 +++ b/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/TabAssociatedApp.java
-@@ -90,7 +90,11 @@ public final class TabAssociatedApp extends TabWebContentsUserData implements Im
+@@ -57,6 +57,11 @@ public final class TabAssociatedApp extends TabWebContentsUserData implements Im
+      * @return Whether or not the tab was opened by an app other than Chrome.
+      */
      public static boolean isOpenedFromExternalApp(Tab tab) {
-         TabAssociatedApp app = get(tab);
-         if (app == null) return false;
--
 +        if (ContextUtils.getAppSharedPreferences()
 +                        .getBoolean("open_external_links_incognito", false) &&
 +                tab.isIncognito() &&
@@ -309,7 +308,7 @@ diff --git a/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/TabAsso
 +            return true;
          String packageName = ContextUtils.getApplicationContext().getPackageName();
          return tab.getLaunchType() == TabLaunchType.FROM_EXTERNAL_APP
-                 && !TextUtils.equals(app.getAppId(), packageName);
+                 && !TextUtils.equals(getAppId(tab), packageName);
 diff --git a/chrome/browser/ui/android/strings/cromite_android_chrome_strings_grd/Add-custom-tab-intents-privacy-option.grdp b/chrome/browser/ui/android/strings/cromite_android_chrome_strings_grd/Add-custom-tab-intents-privacy-option.grdp
 new file mode 100644
 --- /dev/null
@@ -343,8 +342,8 @@ new file mode 100644
 diff --git a/components/content_relationship_verification/android/java/src/org/chromium/components/content_relationship_verification/OriginVerifier.java b/components/content_relationship_verification/android/java/src/org/chromium/components/content_relationship_verification/OriginVerifier.java
 --- a/components/content_relationship_verification/android/java/src/org/chromium/components/content_relationship_verification/OriginVerifier.java
 +++ b/components/content_relationship_verification/android/java/src/org/chromium/components/content_relationship_verification/OriginVerifier.java
-@@ -195,6 +195,11 @@ public abstract class OriginVerifier {
-         assert mNativeOriginVerifier != 0
+@@ -202,6 +202,11 @@ public abstract class OriginVerifier {
+         assert mNativeOriginVerifier != null
                  : "Either provide a browserContextHandle to "
                          + "OriginVerifier#ctor or call initNativeOriginVerifier.";
 +        if ((true)) {

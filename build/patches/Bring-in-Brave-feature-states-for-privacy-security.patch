@@ -29,10 +29,10 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
 ---
  .../browser/aw_permission_manager.cc          |   4 +
  .../browser/aw_web_contents_delegate.cc       |   2 +
- android_webview/common/aw_features.cc         |   2 +-
+ android_webview/common/aw_features.cc         |   1 +
  base/features.cc                              |   1 +
  chrome/browser/devtools/features.cc           |   2 +
- .../extension_telemetry_service_factory.cc    |  20 ++-
+ .../extension_telemetry_service_factory.cc    |  32 ++--
  .../toolbar/chrome_labs/chrome_labs_utils.cc  |   2 +
  .../payments/credit_card_access_manager.cc    |   6 +-
  .../core/common/autofill_debug_features.cc    |   1 +
@@ -68,26 +68,22 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
  ...ve-feature-states-for-privacy-security.inc |   0
  ...ve-feature-states-for-privacy-security.inc |   1 +
  ...ve-feature-states-for-privacy-security.inc |   1 +
- ...ve-feature-states-for-privacy-security.inc |   1 +
  .../placeholder.txt                           |   1 +
- ...ve-feature-states-for-privacy-security.inc |   1 +
  .../features_cc/placeholder.txt               |   1 +
  ...ve-feature-states-for-privacy-security.inc |   1 +
  .../autofill_features_cc/placeholder.txt      |   1 +
- ...ve-feature-states-for-privacy-security.inc |   2 +
  .../placeholder.txt                           |   1 +
  ...ve-feature-states-for-privacy-security.inc |   6 +
  .../commerce_feature_list_cc/placeholder.txt  |   1 +
- ...ve-feature-states-for-privacy-security.inc |   1 +
  .../compose_features_cc/placeholder.txt       |   1 +
  ...ve-feature-states-for-privacy-security.inc |   0
  ...ve-feature-states-for-privacy-security.inc |   1 +
  .../placeholder.txt                           |   1 +
  ...ve-feature-states-for-privacy-security.inc |   1 +
  .../core/browser/features_cc/placeholder.txt  |   1 +
- ...ve-feature-states-for-privacy-security.inc |   3 +
- .../core/features_cc/placeholder.txt          |   1 +
  ...ve-feature-states-for-privacy-security.inc |   2 +
+ .../core/features_cc/placeholder.txt          |   1 +
+ ...ve-feature-states-for-privacy-security.inc |   1 +
  .../placeholder.txt                           |   1 +
  ...ve-feature-states-for-privacy-security.inc |   1 +
  .../metrics_features_cc/placeholder.txt       |   1 +
@@ -99,7 +95,6 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
  .../omnibox_features_cc/placeholder.txt       |   1 +
  ...ve-feature-states-for-privacy-security.inc |   0
  .../placeholder.txt                           |   1 +
- ...ve-feature-states-for-privacy-security.inc |   2 +
  .../features_cc/placeholder.txt               |   1 +
  ...ve-feature-states-for-privacy-security.inc |   2 +
  .../placeholder.txt                           |   1 +
@@ -120,13 +115,12 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
  .../prefetch_features_cc/placeholder.txt      |   1 +
  ...ve-feature-states-for-privacy-security.inc |   1 +
  ...ve-feature-states-for-privacy-security.inc |   4 +
- ...ve-feature-states-for-privacy-security.inc |   1 +
  ...ve-feature-states-for-privacy-security.inc |   2 +
  ...ve-feature-states-for-privacy-security.inc |  10 ++
  ...ve-feature-states-for-privacy-security.inc |   1 +
  .../renderer/core/html/html_script_element.cc |   4 +-
  .../platform/runtime_enabled_features.json5   |  18 +-
- 99 files changed, 318 insertions(+), 25 deletions(-)
+ 93 files changed, 310 insertions(+), 34 deletions(-)
  create mode 100644 cromite_flags/android_webview/common/aw_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/android_webview/common/aw_features_cc/placeholder.txt
  create mode 100644 cromite_flags/base/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
@@ -135,17 +129,13 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
  create mode 100644 cromite_flags/chrome/browser/flags/android/chrome_feature_list_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/chrome/browser/ui/ui_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/chrome/common/chrome_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
- create mode 100644 cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/placeholder.txt
- create mode 100644 cromite_flags/components/aggregation_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/aggregation_service/features_cc/placeholder.txt
  create mode 100644 cromite_flags/components/autofill/core/common/autofill_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/autofill/core/common/autofill_features_cc/placeholder.txt
- create mode 100644 cromite_flags/components/autofill/core/common/autofill_payments_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/autofill/core/common/autofill_payments_features_cc/placeholder.txt
  create mode 100644 cromite_flags/components/commerce/core/commerce_feature_list_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/commerce/core/commerce_feature_list_cc/placeholder.txt
- create mode 100644 cromite_flags/components/compose/core/browser/compose_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/compose/core/browser/compose_features_cc/placeholder.txt
  create mode 100644 cromite_flags/components/content_settings/core/common/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/components/heap_profiling/in_process/heap_profiler_parameters_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
@@ -166,7 +156,6 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
  create mode 100755 cromite_flags/components/omnibox/common/omnibox_features_cc/placeholder.txt
  create mode 100644 cromite_flags/components/optimization_guide/core/optimization_guide_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/optimization_guide/core/optimization_guide_features_cc/placeholder.txt
- create mode 100644 cromite_flags/components/page_image_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/page_image_service/features_cc/placeholder.txt
  create mode 100644 cromite_flags/components/password_manager/core/common/password_manager_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100755 cromite_flags/components/password_manager/core/common/password_manager_features_cc/placeholder.txt
@@ -187,7 +176,6 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
  create mode 100755 cromite_flags/content/browser/preloading/prefetch/prefetch_features_cc/placeholder.txt
  create mode 100644 cromite_flags/content/common/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/content/public/common/content_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
- create mode 100644 cromite_flags/net/base/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/services/network/public/cpp/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/third_party/blink/common/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
  create mode 100644 cromite_flags/ui/base/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
@@ -195,7 +183,7 @@ Change-Id: Ic0e67157ff4a747bb05ceba264660bfeb1ac73ef
 diff --git a/android_webview/browser/aw_permission_manager.cc b/android_webview/browser/aw_permission_manager.cc
 --- a/android_webview/browser/aw_permission_manager.cc
 +++ b/android_webview/browser/aw_permission_manager.cc
-@@ -784,6 +784,8 @@ void AwPermissionManager::CancelPermissionRequests() {
+@@ -794,6 +794,8 @@ void AwPermissionManager::CancelPermissionRequests() {
  void AwPermissionManager::SetOriginCanReadEnumerateDevicesAudioLabels(
      const url::Origin& origin,
      bool audio) {
@@ -204,7 +192,7 @@ diff --git a/android_webview/browser/aw_permission_manager.cc b/android_webview/
    auto it = enumerate_devices_labels_cache_.find(origin);
    if (it == enumerate_devices_labels_cache_.end()) {
      enumerate_devices_labels_cache_[origin] = std::make_pair(audio, false);
-@@ -795,6 +797,8 @@ void AwPermissionManager::SetOriginCanReadEnumerateDevicesAudioLabels(
+@@ -805,6 +807,8 @@ void AwPermissionManager::SetOriginCanReadEnumerateDevicesAudioLabels(
  void AwPermissionManager::SetOriginCanReadEnumerateDevicesVideoLabels(
      const url::Origin& origin,
      bool video) {
@@ -228,19 +216,16 @@ diff --git a/android_webview/browser/aw_web_contents_delegate.cc b/android_webvi
 diff --git a/android_webview/common/aw_features.cc b/android_webview/common/aw_features.cc
 --- a/android_webview/common/aw_features.cc
 +++ b/android_webview/common/aw_features.cc
-@@ -273,7 +273,7 @@ BASE_FEATURE(kWebViewMemoryProfilingClient, base::FEATURE_DISABLED_BY_DEFAULT);
- // Migrates WebView's visited links database to the new partitioned database
- // structure without performing actual partitioning.
- BASE_FEATURE(kWebViewMigrateVisitedLinks, base::FEATURE_DISABLED_BY_DEFAULT);
--
+@@ -571,4 +571,5 @@ BASE_FEATURE(kWebViewWebPerformanceMetricsReporting,
+ // Don't add new features to the end! Insert them in alphabetical order to
+ // reduce conflicts.
+ 
 +#include "cromite_flags/android_webview_common_aw_features_cc.inc"
- // When enabled, passive mixed content (Audio/Video/Image subresources loaded
- // over HTTP on HTTPS sites) will be autoupgraded to HTTPS, and the load will be
- // blocked if the resource fails to load over HTTPS. This only affects apps that
+ }  // namespace android_webview::features
 diff --git a/base/features.cc b/base/features.cc
 --- a/base/features.cc
 +++ b/base/features.cc
-@@ -305,4 +305,5 @@ void Init() {
+@@ -306,4 +306,5 @@ void Init() {
  #endif
  }
  
@@ -249,19 +234,19 @@ diff --git a/base/features.cc b/base/features.cc
 diff --git a/chrome/browser/devtools/features.cc b/chrome/browser/devtools/features.cc
 --- a/chrome/browser/devtools/features.cc
 +++ b/chrome/browser/devtools/features.cc
-@@ -268,4 +268,6 @@ BASE_FEATURE(kDevToolsNetworkBackendLinking, base::FEATURE_DISABLED_BY_DEFAULT);
- // Whether the Natural Language Interface feature enabled.
- BASE_FEATURE(kDevToolsAiNaturalLanguageInterface,
-              base::FEATURE_DISABLED_BY_DEFAULT);
+@@ -289,4 +289,6 @@ BASE_FEATURE(kDevToolsAiAssistanceFirstPromptConsent,
+ // backends on Android.
+ BASE_FEATURE(kAndroidDevToolsInspect, base::FEATURE_DISABLED_BY_DEFAULT);
+ #endif  // BUILDFLAG(IS_ANDROID)
 +SET_CROMITE_FEATURE_DISABLED(kDevToolsNewPermissionDialog); // disabled in Brave
 +SET_CROMITE_FEATURE_DISABLED(kDevToolsAiGeneratedTimelineLabels); // similar enough to disable
  }  // namespace features
 diff --git a/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service_factory.cc b/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service_factory.cc
 --- a/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service_factory.cc
 +++ b/chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service_factory.cc
-@@ -28,9 +28,13 @@
+@@ -48,9 +48,13 @@ bool ShouldBuildForIsolatedModeProfile(Profile* profile) {
  
- namespace safe_browsing {
+ }  // namespace
  
 +// We attempt to turn off all of this, now that the kExtensionTelemetry flag is removed.
 +// See brave-core 1d8262e0f94031472bb1419ddac1bdfbce6cbffb
@@ -273,11 +258,24 @@ diff --git a/chrome/browser/safe_browsing/extension_telemetry/extension_telemetr
    return static_cast<ExtensionTelemetryService*>(
        GetInstance()->GetServiceForBrowserContext(profile, /* create= */ true));
  }
-@@ -47,18 +51,16 @@ ExtensionTelemetryServiceFactory::ExtensionTelemetryServiceFactory()
-           // AshInternals should be 'kNone' since ExtensionTelemetryService
-           // should not be initialized for internal profiles on ChromeOS Ash.
+@@ -64,29 +68,19 @@ ExtensionTelemetryServiceFactory::GetInstance() {
+ 
+ ExtensionTelemetryServiceFactory::ExtensionTelemetryServiceFactory()
+     : ProfileKeyedServiceFactory(
++          // AshInternals should be 'kNone' since ExtensionTelemetryService
++          // should not be initialized for internal profiles on ChromeOS Ash.
            "ExtensionTelemetryService",
--          ProfileSelections::BuildForRegularProfile()) {
+-          ProfileSelections::Builder()
+-              .WithRegular(ProfileSelection::kOriginalOnly)
+-              .WithGuest(ProfileSelection::kNone)
+-              .WithSystem(ProfileSelection::kNone)
+-              // AshInternals should be 'kNone' since ExtensionTelemetryService
+-              // should not be initialized for internal profiles on ChromeOS
+-              // Ash.
+-              .WithAshInternals(ProfileSelection::kNone)
+-              // Gated in BuildServiceInstanceForBrowserContext().
+-              .WithIsolatedMode(ProfileSelection::kOwnInstance)
+-              .Build()) {
 -  DependsOn(NetworkContextServiceFactory::GetInstance());
 -  DependsOn(extensions::ExtensionPrefsFactory::GetInstance());
 -  DependsOn(extensions::ExtensionRegistryFactory::GetInstance());
@@ -314,7 +312,7 @@ diff --git a/chrome/browser/ui/toolbar/chrome_labs/chrome_labs_utils.cc b/chrome
 diff --git a/components/autofill/core/browser/payments/credit_card_access_manager.cc b/components/autofill/core/browser/payments/credit_card_access_manager.cc
 --- a/components/autofill/core/browser/payments/credit_card_access_manager.cc
 +++ b/components/autofill/core/browser/payments/credit_card_access_manager.cc
-@@ -1914,8 +1914,10 @@ bool CreditCardAccessManager::ShouldLogServerCardUnmaskAttemptMetrics(
+@@ -2174,8 +2174,10 @@ bool CreditCardAccessManager::ShouldLogServerCardUnmaskAttemptMetrics(
    // be attempted to be unmasked.
    CHECK_NE(record_type, CreditCard::RecordType::kFullServerCard);
  
@@ -339,7 +337,7 @@ diff --git a/components/autofill/core/common/autofill_debug_features.cc b/compon
 diff --git a/components/autofill/core/common/autofill_features.cc b/components/autofill/core/common/autofill_features.cc
 --- a/components/autofill/core/common/autofill_features.cc
 +++ b/components/autofill/core/common/autofill_features.cc
-@@ -1315,4 +1315,5 @@ BASE_FEATURE(kUseSettingsAddressEditorInPaymentsRequest,
+@@ -1344,4 +1344,5 @@ BASE_FEATURE(kUseSettingsAddressEditorInPaymentsRequest,
  #undef WALLET_SUPPORTED_COUNTRIES
  #undef DEFINE_FEATURE_WITH_MOBILE_COUNTRY_RESTRICTION
  
@@ -348,7 +346,7 @@ diff --git a/components/autofill/core/common/autofill_features.cc b/components/a
 diff --git a/components/autofill/core/common/autofill_payments_features.cc b/components/autofill/core/common/autofill_payments_features.cc
 --- a/components/autofill/core/common/autofill_payments_features.cc
 +++ b/components/autofill/core/common/autofill_payments_features.cc
-@@ -397,4 +397,5 @@ const base::FeatureParam<int> kAutofillUpstreamEnforceStrikeDelayDays{
+@@ -384,4 +384,5 @@ const base::FeatureParam<int> kAutofillUpstreamEnforceStrikeDelayDays{
      &kAutofillUpstreamEnforceStrikeDelay,
      "autofill_upstream_enforce_strike_delay_days", 1};
  
@@ -367,7 +365,7 @@ diff --git a/components/commerce/core/commerce_feature_list.cc b/components/comm
 diff --git a/components/compose/core/browser/compose_features.cc b/components/compose/core/browser/compose_features.cc
 --- a/components/compose/core/browser/compose_features.cc
 +++ b/components/compose/core/browser/compose_features.cc
-@@ -76,4 +76,5 @@ BASE_FEATURE(kComposeUpfrontInputModes, base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -53,4 +53,5 @@ BASE_FEATURE(kHappinessTrackingSurveysForComposeNudgeClose,
  BASE_FEATURE(kComposeHideComposeNudgesAsynchronously,
               base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -385,16 +383,16 @@ diff --git a/components/heap_profiling/in_process/heap_profiler_parameters.cc b/
 diff --git a/components/history/core/browser/features.cc b/components/history/core/browser/features.cc
 --- a/components/history/core/browser/features.cc
 +++ b/components/history/core/browser/features.cc
-@@ -176,4 +176,5 @@ BASE_FEATURE(kHistoryReportClusterDatabaseMetrics,
- 
- BASE_FEATURE(kHistoryQueryBatchedLookups, base::FEATURE_DISABLED_BY_DEFAULT);
+@@ -171,4 +171,5 @@ const base::FeatureParam<base::TimeDelta>
+     kBrowsingHistoryRetryWebHistoryMaxDelay{&kBrowsingHistoryRetryWebHistory,
+                                             "max_delay", base::Hours(4)};
  
 +#include "cromite_flags/components_history_core_browser_features_cc.inc"
  }  // namespace history
 diff --git a/components/history_clusters/core/features.cc b/components/history_clusters/core/features.cc
 --- a/components/history_clusters/core/features.cc
 +++ b/components/history_clusters/core/features.cc
-@@ -45,4 +45,5 @@ BASE_FEATURE(kSearchesFindUngroupedVisits,
+@@ -40,4 +40,5 @@ BASE_FEATURE(kSearchesFindUngroupedVisits,
               "GroupedHistorySearchesFindUngroupedVisits",
               base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -403,7 +401,7 @@ diff --git a/components/history_clusters/core/features.cc b/components/history_c
 diff --git a/components/history_clusters/core/on_device_clustering_features.cc b/components/history_clusters/core/on_device_clustering_features.cc
 --- a/components/history_clusters/core/on_device_clustering_features.cc
 +++ b/components/history_clusters/core/on_device_clustering_features.cc
-@@ -26,5 +26,6 @@ BASE_FEATURE(kOnDeviceClusteringKeywordFiltering,
+@@ -22,5 +22,6 @@ BASE_FEATURE(kOnDeviceClusteringKeywordFiltering,
               "JourneysKeywordFiltering",
               base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -413,7 +411,7 @@ diff --git a/components/history_clusters/core/on_device_clustering_features.cc b
 diff --git a/components/lens/lens_features.cc b/components/lens/lens_features.cc
 --- a/components/lens/lens_features.cc
 +++ b/components/lens/lens_features.cc
-@@ -1352,4 +1352,6 @@ std::string GetLensComposeboxUploadChunkEndpointUrl() {
+@@ -1232,4 +1232,6 @@ std::string GetLensComposeboxUploadChunkEndpointUrl() {
               : kLensOverlayUploadChunkEndpointUrl.Get();
  }
  
@@ -441,7 +439,7 @@ diff --git a/components/metrics/structured/structured_metrics_features.cc b/comp
 diff --git a/components/network_time/network_time_tracker.cc b/components/network_time/network_time_tracker.cc
 --- a/components/network_time/network_time_tracker.cc
 +++ b/components/network_time/network_time_tracker.cc
-@@ -786,4 +786,5 @@ void NetworkTimeTracker::NotifyObservers() {
+@@ -802,4 +802,5 @@ void NetworkTimeTracker::NotifyObservers() {
    }
  }
  
@@ -450,7 +448,7 @@ diff --git a/components/network_time/network_time_tracker.cc b/components/networ
 diff --git a/components/omnibox/common/omnibox_features.cc b/components/omnibox/common/omnibox_features.cc
 --- a/components/omnibox/common/omnibox_features.cc
 +++ b/components/omnibox/common/omnibox_features.cc
-@@ -873,6 +873,7 @@ const char kOmniboxDebugLogsDescription[] =
+@@ -876,6 +876,7 @@ const char kOmniboxDebugLogsDescription[] =
      "Enables logging that can be read from an internals page.";
  }  // namespace flag_descriptions
  
@@ -461,7 +459,7 @@ diff --git a/components/omnibox/common/omnibox_features.cc b/components/omnibox/
 diff --git a/components/optimization_guide/core/optimization_guide_features.cc b/components/optimization_guide/core/optimization_guide_features.cc
 --- a/components/optimization_guide/core/optimization_guide_features.cc
 +++ b/components/optimization_guide/core/optimization_guide_features.cc
-@@ -463,4 +463,5 @@ std::optional<base::TimeDelta> GetAIPageContentGetImageBytesTimeout() {
+@@ -396,4 +396,5 @@ std::optional<base::TimeDelta> GetAIPageContentGetImageBytesTimeout() {
    return kGetAIPageContentGetImageBytesTimeoutParam.Get();
  }
  
@@ -470,7 +468,7 @@ diff --git a/components/optimization_guide/core/optimization_guide_features.cc b
 diff --git a/components/password_manager/core/common/password_manager_features.cc b/components/password_manager/core/common/password_manager_features.cc
 --- a/components/password_manager/core/common/password_manager_features.cc
 +++ b/components/password_manager/core/common/password_manager_features.cc
-@@ -72,4 +72,5 @@ const char kGenerationRequirementsPrefixLength[] = "prefix_length";
+@@ -76,4 +76,5 @@ const char kGenerationRequirementsPrefixLength[] = "prefix_length";
  // Default to 5000 ms.
  const char kGenerationRequirementsTimeout[] = "timeout";
  
@@ -479,7 +477,7 @@ diff --git a/components/password_manager/core/common/password_manager_features.c
 diff --git a/components/privacy_sandbox/privacy_sandbox_features.cc b/components/privacy_sandbox/privacy_sandbox_features.cc
 --- a/components/privacy_sandbox/privacy_sandbox_features.cc
 +++ b/components/privacy_sandbox/privacy_sandbox_features.cc
-@@ -20,4 +20,5 @@ BASE_FEATURE(kPrivacySandboxAdPrivacyUxDeprecation,
+@@ -18,4 +18,5 @@ BASE_FEATURE(kPrivacySandboxAdPrivacyUxDeprecation,
               base::FEATURE_ENABLED_BY_DEFAULT);
  
  SET_CROMITE_FEATURE_DISABLED(kEnforcePrivacySandboxAttestations);
@@ -488,7 +486,7 @@ diff --git a/components/privacy_sandbox/privacy_sandbox_features.cc b/components
 diff --git a/components/safe_browsing/core/common/features.cc b/components/safe_browsing/core/common/features.cc
 --- a/components/safe_browsing/core/common/features.cc
 +++ b/components/safe_browsing/core/common/features.cc
-@@ -701,4 +701,5 @@ base::ListValue GetFeatureStatusList() {
+@@ -699,4 +699,5 @@ base::ListValue GetFeatureStatusList() {
    return param_list;
  }
  
@@ -506,7 +504,7 @@ diff --git a/components/search/ntp_features.cc b/components/search/ntp_features.
 diff --git a/components/segmentation_platform/public/features.cc b/components/segmentation_platform/public/features.cc
 --- a/components/segmentation_platform/public/features.cc
 +++ b/components/segmentation_platform/public/features.cc
-@@ -292,4 +292,6 @@ bool IsMagicStackTipsNotificationTipIosActionableEnabled() {
+@@ -274,4 +274,6 @@ bool IsMagicStackTipsNotificationTipIosActionableEnabled() {
  SET_CROMITE_FEATURE_DISABLED(kSegmentationPlatformFeature);
  SET_CROMITE_FEATURE_DISABLED(kSegmentationPlatformFeedSegmentFeature);
  SET_CROMITE_FEATURE_DISABLED(kSegmentationPlatformAdaptiveToolbarV2Feature);
@@ -534,9 +532,9 @@ diff --git a/components/subresource_filter/core/common/common_features.cc b/comp
 diff --git a/components/webapps/browser/features.cc b/components/webapps/browser/features.cc
 --- a/components/webapps/browser/features.cc
 +++ b/components/webapps/browser/features.cc
-@@ -65,5 +65,6 @@ extern const base::FeatureParam<int> kMaxDaysForMLPromotionGuardrailStorage(
- // installation check on Clank async.
- BASE_FEATURE(kCheckWebAppExistenceAsync, base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -69,5 +69,6 @@ BASE_FEATURE(kCheckWebAppExistenceAsync, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kWebAppLaunchHandlerUserActivation,
+              base::FEATURE_ENABLED_BY_DEFAULT);
  
 +SET_CROMITE_FEATURE_DISABLED(kWebAppsEnableMLModelForPromotion);  // disabled in Brave
  }  // namespace features
@@ -544,7 +542,7 @@ diff --git a/components/webapps/browser/features.cc b/components/webapps/browser
 diff --git a/content/browser/preloading/prefetch/prefetch_features.cc b/content/browser/preloading/prefetch/prefetch_features.cc
 --- a/content/browser/preloading/prefetch/prefetch_features.cc
 +++ b/content/browser/preloading/prefetch/prefetch_features.cc
-@@ -152,4 +152,5 @@ BASE_FEATURE(kPrefetchMatchResolverUnblockAsync,
+@@ -155,4 +155,5 @@ BASE_FEATURE(kPrefetchMatchResolverUnblockAsync,
  
  BASE_FEATURE(kPrefetchRevampAcceptHeader, base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -817,24 +815,12 @@ new file mode 100644
 +++ b/cromite_flags/chrome/common/chrome_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
 @@ -0,0 +1 @@
 +SET_CROMITE_FEATURE_DISABLED(kChromeStructuredMetrics);
-diff --git a/cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-new file mode 100644
---- /dev/null
-+++ b/cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1 @@
-+SET_CROMITE_FEATURE_DISABLED(kIdentifiabilityStudyMetaExperiment);
 diff --git a/cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/placeholder.txt b/cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/placeholder.txt
 new file mode 100755
 --- /dev/null
 +++ b/cromite_flags/chrome/common/privacy_budget/privacy_budget_features_cc/placeholder.txt
 @@ -0,0 +1 @@
 +this file is intentionally empty
-diff --git a/cromite_flags/components/aggregation_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/components/aggregation_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-new file mode 100644
---- /dev/null
-+++ b/cromite_flags/components/aggregation_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1 @@
-+SET_CROMITE_FEATURE_DISABLED(kAggregationServiceMultipleCloudProviders);
 diff --git a/cromite_flags/components/aggregation_service/features_cc/placeholder.txt b/cromite_flags/components/aggregation_service/features_cc/placeholder.txt
 new file mode 100755
 --- /dev/null
@@ -853,13 +839,6 @@ new file mode 100755
 +++ b/cromite_flags/components/autofill/core/common/autofill_features_cc/placeholder.txt
 @@ -0,0 +1 @@
 +this file is intentionally empty
-diff --git a/cromite_flags/components/autofill/core/common/autofill_payments_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/components/autofill/core/common/autofill_payments_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-new file mode 100644
---- /dev/null
-+++ b/cromite_flags/components/autofill/core/common/autofill_payments_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1,2 @@
-+SET_CROMITE_FEATURE_DISABLED(kAutofillEnableCardBenefitsForAmericanExpress);
-+SET_CROMITE_FEATURE_DISABLED(kAutofillEnableCardBenefitsForBmo);
 diff --git a/cromite_flags/components/autofill/core/common/autofill_payments_features_cc/placeholder.txt b/cromite_flags/components/autofill/core/common/autofill_payments_features_cc/placeholder.txt
 new file mode 100755
 --- /dev/null
@@ -883,12 +862,6 @@ new file mode 100755
 +++ b/cromite_flags/components/commerce/core/commerce_feature_list_cc/placeholder.txt
 @@ -0,0 +1 @@
 +this file is intentionally empty
-diff --git a/cromite_flags/components/compose/core/browser/compose_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/components/compose/core/browser/compose_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-new file mode 100644
---- /dev/null
-+++ b/cromite_flags/components/compose/core/browser/compose_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1 @@
-+SET_CROMITE_FEATURE_DISABLED(kEnableCompose);
 diff --git a/cromite_flags/components/compose/core/browser/compose_features_cc/placeholder.txt b/cromite_flags/components/compose/core/browser/compose_features_cc/placeholder.txt
 new file mode 100755
 --- /dev/null
@@ -926,9 +899,8 @@ diff --git a/cromite_flags/components/history_clusters/core/features_cc/Bring-in
 new file mode 100644
 --- /dev/null
 +++ b/cromite_flags/components/history_clusters/core/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1,3 @@
+@@ -0,0 +1,2 @@
 +SET_CROMITE_FEATURE_DISABLED_W_NAMESPACE(internal, kHistoryClustersInternalsPage);
-+SET_CROMITE_FEATURE_DISABLED_W_NAMESPACE(internal, kHistoryClustersNavigationContextClustering);
 +SET_CROMITE_FEATURE_DISABLED_W_NAMESPACE(internal, kOmniboxHistoryClusterProvider);
 diff --git a/cromite_flags/components/history_clusters/core/features_cc/placeholder.txt b/cromite_flags/components/history_clusters/core/features_cc/placeholder.txt
 new file mode 100755
@@ -940,8 +912,7 @@ diff --git a/cromite_flags/components/history_clusters/core/on_device_clustering
 new file mode 100644
 --- /dev/null
 +++ b/cromite_flags/components/history_clusters/core/on_device_clustering_features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1,2 @@
-+SET_CROMITE_FEATURE_DISABLED(kOnDeviceClustering);
+@@ -0,0 +1 @@
 +SET_CROMITE_FEATURE_DISABLED(kOnDeviceClusteringKeywordFiltering);
 diff --git a/cromite_flags/components/history_clusters/core/on_device_clustering_features_cc/placeholder.txt b/cromite_flags/components/history_clusters/core/on_device_clustering_features_cc/placeholder.txt
 new file mode 100755
@@ -1007,13 +978,6 @@ new file mode 100755
 +++ b/cromite_flags/components/optimization_guide/core/optimization_guide_features_cc/placeholder.txt
 @@ -0,0 +1 @@
 +this file is intentionally empty
-diff --git a/cromite_flags/components/page_image_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/components/page_image_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-new file mode 100644
---- /dev/null
-+++ b/cromite_flags/components/page_image_service/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1,2 @@
-+SET_CROMITE_FEATURE_DISABLED(kImageService);
-+SET_CROMITE_FEATURE_DISABLED(kImageServiceSuggestPoweredImages);
 diff --git a/cromite_flags/components/page_image_service/features_cc/placeholder.txt b/cromite_flags/components/page_image_service/features_cc/placeholder.txt
 new file mode 100755
 --- /dev/null
@@ -1141,12 +1105,6 @@ new file mode 100644
 +SET_CROMITE_FEATURE_DISABLED(kServiceWorkerAutoPreload);
 +SET_CROMITE_FEATURE_DISABLED(kWebIdentityDigitalCredentials);
 +SET_CROMITE_FEATURE_DISABLED(kWebOTP);
-diff --git a/cromite_flags/net/base/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/net/base/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-new file mode 100644
---- /dev/null
-+++ b/cromite_flags/net/base/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
-@@ -0,0 +1 @@
-+SET_CROMITE_FEATURE_DISABLED(kEnableWebTransportDraft07);
 diff --git a/cromite_flags/services/network/public/cpp/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc b/cromite_flags/services/network/public/cpp/features_cc/Bring-in-Brave-feature-states-for-privacy-security.inc
 new file mode 100644
 --- /dev/null
@@ -1178,7 +1136,7 @@ new file mode 100644
 diff --git a/third_party/blink/renderer/core/html/html_script_element.cc b/third_party/blink/renderer/core/html/html_script_element.cc
 --- a/third_party/blink/renderer/core/html/html_script_element.cc
 +++ b/third_party/blink/renderer/core/html/html_script_element.cc
-@@ -440,8 +440,8 @@ bool HTMLScriptElement::supports(const AtomicString& type) {
+@@ -441,8 +441,8 @@ bool HTMLScriptElement::supports(const AtomicString& type) {
      return true;
    if (type == script_type_names::kImportmap)
      return true;
@@ -1192,7 +1150,7 @@ diff --git a/third_party/blink/renderer/core/html/html_script_element.cc b/third
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -329,9 +329,9 @@
+@@ -357,9 +357,9 @@
        status: "stable",
      },
      {
@@ -1204,7 +1162,7 @@ diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 
        base_feature: "none",
      },
      {
-@@ -709,8 +709,10 @@
+@@ -759,8 +759,10 @@
        status: "stable",
      },
      {
@@ -1217,7 +1175,7 @@ diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 
      },
      {
        name: "AOMAriaRelationshipProperties",
-@@ -5320,8 +5322,8 @@
+@@ -5625,8 +5627,8 @@
        // preloading.) See https://crbug.com/1494471.
        //
        // It also has some feature params defined throughout the codebase.
@@ -1228,7 +1186,7 @@ diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 
      },
      {
        // Used to allow prerender cross-origin iframes with an opt-in response
-@@ -7721,8 +7723,8 @@
+@@ -8195,8 +8197,8 @@
      {
        // WebGPU experimental features are meant for features that would
        // eventually land in the WebGPU spec.
